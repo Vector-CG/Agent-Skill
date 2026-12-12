@@ -1,0 +1,61 @@
+<Rive version="1" kind="fragment">
+    <!-- Output artboard: 1920x1080, no background fill (transparent).
+         State machine "Main" does placement only (the side variant). -->
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2"
+              width="1920" height="1080" styleId="1:105" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:105"/>
+
+        <!-- Placement of the graphic. No dataBindPathIds: it inherits Main's data context. -->
+        <NestedArtboard artboardId="2:1" x="0" y="0" name="Lower Third" id="1:101">
+            <NestedStateMachine animationId="2:50" name="Lower Third"/>
+        </NestedArtboard>
+
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Placement" id="1:111">
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="1:112"/>
+                </EntryState>
+                <AnyState x="0" y="200">
+                    <StateTransition stateToId="1:112">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyEnum>
+                                    <DataBindContext sourcePathIds="1:1-1:17" propertyKey="637"/>
+                                </BindablePropertyEnum>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueEnumComparator value="1:31"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:113">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyEnum>
+                                    <DataBindContext sourcePathIds="1:1-1:17" propertyKey="637"/>
+                                </BindablePropertyEnum>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueEnumComparator value="1:32"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="500" y="200"/>
+                <AnimationState animationId="1:120" x="250" y="0" id="1:112"/>
+                <AnimationState animationId="1:121" x="250" y="300" id="1:113"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation duration="1" name="Side Left" id="1:120">
+            <KeyedObject objectId="1:101">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="Side Right" id="1:121">
+            <KeyedObject objectId="1:101">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="760" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

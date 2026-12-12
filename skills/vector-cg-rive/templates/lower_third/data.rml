@@ -1,0 +1,44 @@
+<Rive version="1" kind="fragment">
+    <!-- ids 1:x = main view model, enums; 3:x = globals (memory map) -->
+
+    <DataEnumCustom name="Side" id="1:30">
+        <DataEnumValue key="left" value="left" id="1:31"/>
+        <DataEnumValue key="right" value="right" id="1:32"/>
+    </DataEnumCustom>
+
+    <!-- The operator's view model, bound to Main. -->
+    <ViewModel defaultInstanceId="1:2" name="LowerThird" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyNumber name="stepCount" id="1:12"/>
+        <ViewModelPropertyString name="name" id="1:13"/>
+        <ViewModelPropertyString name="title" id="1:14"/>
+        <ViewModelPropertyString name="handle" id="1:15"/>
+        <ViewModelPropertyColor name="accentColor" id="1:16"/>
+        <ViewModelPropertyEnumCustom enumId="1:30" name="side" id="1:17"/>
+        <ViewModelPropertyTrigger name="flash" id="1:18"/>
+
+        <!-- The engine loads the instance named exactly "Default". -->
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceNumber propertyValue="2" viewModelPropertyId="1:12"/>
+            <ViewModelInstanceString propertyValue="ALEX MORGAN" viewModelPropertyId="1:13"/>
+            <ViewModelInstanceString propertyValue="HEAD COACH" viewModelPropertyId="1:14"/>
+            <ViewModelInstanceString propertyValue="@alexmorgan" viewModelPropertyId="1:15"/>
+            <ViewModelInstanceColor propertyValue="FFE63946" viewModelPropertyId="1:16"/>
+            <ViewModelInstanceEnum propertyValue="1:31" viewModelPropertyId="1:17"/>
+            <ViewModelInstanceTrigger viewModelPropertyId="1:18"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <!-- Memory map data: a global view model. Key: Show/tag -->
+    <ViewModel viewModelType="global" defaultInstanceId="3:3" name="Show" id="3:1">
+        <ViewModelPropertyString name="tag" id="3:2"/>
+        <ViewModelInstance exports="true" name="Default" id="3:3">
+            <ViewModelInstanceString propertyValue="LIVE" viewModelPropertyId="3:2"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <FontAsset file="Montserrat.ttf" name="Montserrat" id="1:90"/>
+</Rive>

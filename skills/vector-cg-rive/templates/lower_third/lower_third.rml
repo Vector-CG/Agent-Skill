@@ -1,0 +1,267 @@
+<Rive version="1" kind="fragment">
+    <!-- The graphic: a component artboard, placed on Main. Transparent (no fill).
+         Binds are absolute paths into LowerThird (1:1); the placement inherits Main's instance.
+         Draw order: the FIRST declared child paints on top. -->
+    <Artboard isComponent="true" defaultStateMachineId="2:50"
+              x="0" y="1300" width="1920" height="1080" styleId="2:2" name="Lower Third" id="2:1">
+        <LayoutComponentStyle name="Lower Third Style" id="2:2"/>
+
+        <!-- Wrapper: In/Out animate only things in here outside Content. -->
+        <Node x="120" y="820" name="Wrapper" id="2:10">
+
+            <Shape name="Accent Bar" id="2:21">
+                <Rectangle width="12" height="150" originX="0" originY="0" name="Path"/>
+                <Fill name="Fill">
+                    <SolidColor colorValue="FFE63946" name="Color">
+                        <DataBindContext sourcePathIds="1:1-1:16" propertyKey="37"/>
+                    </SolidColor>
+                </Fill>
+            </Shape>
+
+            <!-- Everything under Body is clipped by Mask Panel. -->
+            <Node name="Body" id="2:11">
+                <ClippingShape sourceId="2:22" name="Clip"/>
+
+                <Shape name="Flash" opacity="0" id="2:23">
+                    <Rectangle width="920" height="150" originX="0" originY="0" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                    </Fill>
+                </Shape>
+
+                <Node name="Content" id="2:12">
+                    <Text x="890" y="22" originX="1" sizingValue="autoWidth" name="Tag" id="2:30">
+                        <TextStylePaint fontSize="24" fontAssetId="1:90" name="Tag Style" id="2:31">
+                            <Fill name="Fill">
+                                <SolidColor colorValue="FFE63946" name="Color">
+                                    <DataBindContext sourcePathIds="1:1-1:16" propertyKey="37"/>
+                                </SolidColor>
+                            </Fill>
+                            <TextStyleAxis tag="2003265652" axisValue="700" name="Weight"/>
+                        </TextStylePaint>
+                        <TextValueRun styleId="2:31" text="TAG-LITERAL" name="Run">
+                            <DataBindContext sourcePathIds="3:1-3:2" propertyKey="268"/>
+                        </TextValueRun>
+                    </Text>
+
+                    <Text x="40" y="18" sizingValue="autoWidth" name="Name" id="2:32">
+                        <TextStylePaint fontSize="58" fontAssetId="1:90" name="Name Style" id="2:33">
+                            <Fill name="Fill">
+                                <SolidColor colorValue="FFFFFFFF" name="Color"/>
+                            </Fill>
+                            <TextStyleAxis tag="2003265652" axisValue="800" name="Weight"/>
+                        </TextStylePaint>
+                        <TextValueRun styleId="2:33" text="NAME-LITERAL" name="Run">
+                            <DataBindContext sourcePathIds="1:1-1:13" propertyKey="268"/>
+                        </TextValueRun>
+                    </Text>
+
+                    <Text x="40" y="94" sizingValue="autoWidth" name="Title" id="2:34">
+                        <TextStylePaint fontSize="32" fontAssetId="1:90" name="Title Style" id="2:35">
+                            <Fill name="Fill">
+                                <SolidColor colorValue="FFB8C4D6" name="Color"/>
+                            </Fill>
+                            <TextStyleAxis tag="2003265652" axisValue="500" name="Weight"/>
+                        </TextStylePaint>
+                        <TextValueRun styleId="2:35" text="TITLE-LITERAL" name="Run">
+                            <DataBindContext sourcePathIds="1:1-1:14" propertyKey="268"/>
+                        </TextValueRun>
+                    </Text>
+
+                    <Text x="40" y="94" opacity="0" sizingValue="autoWidth" name="Handle" id="2:36">
+                        <TextStylePaint fontSize="32" fontAssetId="1:90" name="Handle Style" id="2:37">
+                            <Fill name="Fill">
+                                <SolidColor colorValue="FFE63946" name="Color">
+                                    <DataBindContext sourcePathIds="1:1-1:16" propertyKey="37"/>
+                                </SolidColor>
+                            </Fill>
+                            <TextStyleAxis tag="2003265652" axisValue="600" name="Weight"/>
+                        </TextStylePaint>
+                        <TextValueRun styleId="2:37" text="HANDLE-LITERAL" name="Run">
+                            <DataBindContext sourcePathIds="1:1-1:15" propertyKey="268"/>
+                        </TextValueRun>
+                    </Text>
+                </Node>
+
+                <Shape name="Panel" id="2:24">
+                    <Rectangle width="920" height="150" originX="0" originY="0" name="Path"/>
+                    <Fill name="Fill">
+                        <SolidColor colorValue="EB0F1724" name="Color"/>
+                    </Fill>
+                </Shape>
+            </Node>
+
+            <!-- Clipping source: shown, but no paint. -->
+            <Shape name="Mask Panel" id="2:22">
+                <Rectangle width="920" height="150" originX="0" originY="0" name="Path"/>
+            </Shape>
+        </Node>
+
+        <StateMachine name="Lower Third" id="2:50">
+            <!-- Layer Main: Hidden / In / Out, driven by onAir -->
+            <StateMachineLayer name="Main" id="2:51">
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="2:70"/>
+                </EntryState>
+                <AnyState x="0" y="300"/>
+                <ExitState x="700" y="300"/>
+                <!-- Hidden: In at speed 0 holds frame 0 -->
+                <AnimationState animationId="2:60" speed="0" x="200" y="0" id="2:70">
+                    <StateTransition stateToId="2:71">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <!-- In -->
+                <AnimationState animationId="2:60" speed="1" x="450" y="-100" id="2:71">
+                    <StateTransition stateToId="2:72">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <!-- Out: In played backwards -->
+                <AnimationState animationId="2:60" speed="-1" x="450" y="150" id="2:72">
+                    <StateTransition stateToId="2:71">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean>
+                                    <DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/>
+                                </BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="2:70" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <!-- Layer Steps: Step 0 / Step 1, driven by step -->
+            <StateMachineLayer name="Steps" id="2:52">
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="2:73"/>
+                </EntryState>
+                <AnyState x="0" y="300">
+                    <StateTransition stateToId="2:73" duration="300">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="1:1-1:11" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="0"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="2:74" duration="300">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="1:1-1:11" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="700" y="300"/>
+                <AnimationState animationId="2:61" x="250" y="0" id="2:73"/>
+                <AnimationState animationId="2:62" x="500" y="0" id="2:74"/>
+            </StateMachineLayer>
+
+            <!-- Layer Flash: one-off reaction to the flash trigger -->
+            <StateMachineLayer name="Flash" id="2:53">
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="2:75"/>
+                </EntryState>
+                <AnyState x="0" y="300"/>
+                <ExitState x="700" y="300"/>
+                <AnimationState animationId="2:64" x="250" y="0" id="2:75">
+                    <StateTransition stateToId="2:76">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyTrigger>
+                                    <DataBindContext sourcePathIds="1:1-1:18" propertyKey="686"/>
+                                </BindablePropertyTrigger>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueTriggerComparator/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState animationId="2:63" x="500" y="0" id="2:76">
+                    <StateTransition stateToId="2:75" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- In: frame 0 shows nothing; last frame is the full Step 0 look. -->
+        <LinearAnimation duration="40" name="In" id="2:60">
+            <KeyedObject objectId="2:21">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="12" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:22">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="0" frame="8" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.2" y1="0" x2="0" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="40" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Step poses: hold keys on Content only. -->
+        <LinearAnimation duration="1" name="Step 0" id="2:61">
+            <KeyedObject objectId="2:34">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:36">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="Step 1" id="2:62">
+            <KeyedObject objectId="2:34">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:36">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation duration="30" name="Flash" id="2:63">
+            <KeyedObject objectId="2:23">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.6" frame="5" interpolationType="linear"/>
+                    <KeyFrameDouble value="0" frame="30" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="Rest" id="2:64"/>
+    </Artboard>
+
+    <ComponentAsset artboardId="2:1" name="Lower Third"/>
+</Rive>

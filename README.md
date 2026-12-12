@@ -1,0 +1,69 @@
+# VECTOR CG Skill
+
+An agent skill for building broadcast graphics for the **VECTOR CG** engine ([Rive-CG](https://git.f-40.com/Rive-CG)) as Rive files. Claude writes each graphic in RML, Rive's XML markup, and compiles it with the Rive CLI, so no Rive editor is needed. It then tests the graphic headlessly and plays it through a running test engine.
+
+You can ask Claude to make or change a lower third, bug, ticker, scoreboard or topic bar. You can also ask it to convert a design into a contract graphic or to check an existing `.riv` against the engine.
+
+## What's in it
+
+```
+skills/vector-cg-rive/
+  SKILL.md                       the skill: workflow, contract rules, locked-engine rules
+  references/
+    rml-contract-recipes.md      RML for each renderer-contract construct
+    test-plan.md                 what the graphics test plan checks, and its pass/fail rules
+    workflow-test.md             log of what has been verified, in the CLI and in the engine
+  scripts/
+    graphic_test.py              runs the test plan and makes a contact sheet (CLI or engine)
+    engine_check.py              steps a .riv through a test engine and saves snapshots
+  templates/
+    lower_third/                 starting project: Main artboard, Hidden/In/Out, Steps, Default instance
+.mcp.json                        MCP servers for a local engine (port 8080) and the Rive editor (port 9791)
+```
+
+## Requirements
+
+- **Rive CLI** (`rive`, installed in `~/.rive/bin`), signed in with `rive login`. A signed-out CLI can verify and screenshot, but it can't write a `.riv`. Use a workspace on the Cadet plan or above: lower plans watermark the file, and a watermarked file must never go to air.
+- **Python 3** for the scripts. **Pillow** is needed for the contact sheets.
+- **A VECTOR CG test engine** (`VectorCG.exe`) for the engine stage. Its REST API is at `http://127.0.0.1:8080/api` and its MCP server at `/mcp`.
+- The engine's docs in the Rive-CG repo (`docs/RENDERER_CONTRACT.md`, `RIVE_GRAPHICS_GUIDE.md` and `CONTROL_API.md`). These are the authority, and the skill points to them.
+
+## Installing
+
+Copy or link `skills/vector-cg-rive` into a skills folder:
+
+- **for all your projects:** `~/.claude/skills/vector-cg-rive`
+- **for one project:** `<project>/.claude/skills/vector-cg-rive`
+
+Claude picks it up when a request matches the skill's description. To have Claude drive the engine and the Rive editor directly, add the two MCP servers from `.mcp.json` to your project.
+
+## Using it
+
+Ask for a graphic, for example *"make a two-line lower third with a name and title"* or *"build a score bug from this design"*. The skill takes Claude through these steps:
+
+1. Start from `templates/lower_third` and write the art, fields and timelines in RML.
+2. `rive <dir> --verify` after every edit, then `rive <dir> --publish` to write `build/<name>.riv`.
+3. Run the test plan headlessly and check the contact sheet:
+   ```
+   python skills/vector-cg-rive/scripts/graphic_test.py <project dir>
+   ```
+4. Play the graphic through a test engine:
+   ```
+   python skills/vector-cg-rive/scripts/engine_check.py <project dir>/build/<name>.riv
+   python skills/vector-cg-rive/scripts/graphic_test.py <project dir> --engine
+   ```
+   A graphic that goes In and Out on memory-map triggers (a score bug, say) also needs the trigger names, for example `--in-trigger Bout/in --out-trigger Bout/out`.
+
+The scripts upload the `.riv` to the engine as bytes, which the engine keeps in memory only. So drafts never land in the engine's graphics folder.
+
+## Safety: test engines only
+
+LOAD replaces whatever graphic is loaded, so the skill and its scripts only ever work against a **test engine**.
+
+An engine on air has `mcp.onAirLock` set. Both scripts check for the lock first and stop before sending anything. The skill also tells Claude never to work around the lock by any route: REST, the console, the memory map, or changing the config.
+
+## Repo notes
+
+- The `tests/` folder holds graphics made while developing the skill, and git ignores it. `workflow-test.md` refers to those projects by path, but they aren't in the repo.
+- `build/` output (`.riv` files, logs, contact sheets, snapshots) is ignored everywhere.
+- The template's font, Montserrat, is licensed under the SIL Open Font License.

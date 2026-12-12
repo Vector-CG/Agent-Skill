@@ -1,0 +1,20 @@
+# Graphics made with the skill (test projects), not part of the skill itself
+tests/
+
+# Build output: .riv files, logs, contact sheets, engine snapshots
+build/
+shots/
+engine_check/
+
+# Python
+__pycache__/
+*.pyc
+
+# Rive CLI id locks and editor scratch
+.ids.lock
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
