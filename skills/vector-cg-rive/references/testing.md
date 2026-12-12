@@ -1,0 +1,41 @@
+# Testing a graphic: CLI rehearsal, test plan, engine check
+
+The detail behind workflow steps 2–7 in SKILL.md: commands, what each check does, and what to look at. The test plan's rules are in [test-plan.md](test-plan.md).
+
+## Workflow in full
+
+1. **Start from the template.** Copy `templates/lower_third/` to a new project folder, rename `name:` in `rive.yaml`, and keep its skeleton: `Main` artboard + `Main` state machine (placement), a component artboard with layers `Main` (Hidden/In/Out) and `Steps`, a view model with instance `Default`. Change the art, fields and timelines. Read [references/rml-contract-recipes.md](rml-contract-recipes.md) for each contract construct.
+   - An editor-made design (`.rev`) can be brought in with `rive create <dir> --from-rev=<file.rev>`. Its binds are name-based (relative); check they still drive something before building on them (`rive docs gotchas`, "Bind paths you author here are absolute").
+2. **Compile and inspect** after every edit:
+   ```
+   rive <dir> --verify
+   rive inspect <dir> --summary        # "problems" must be empty
+   ```
+3. **Rehearse the transport headlessly.** `--data` sets view model properties by name, `--advance` steps time and `--probe` reads a pixel. This is the engine's CONTINUE/OUT done by hand:
+   ```
+   rive <dir> --screenshot=shots/cued.png  --advance=30                                   # must show only the backdrop
+   rive <dir> --screenshot=shots/in.png    --data=onAir=true --advance=15                 # In partway
+   rive <dir> --screenshot=shots/step0.png --data=onAir=true --advance=1s
+   rive <dir> --screenshot=shots/step1.png --data=onAir=true --advance=1s --data=step=1 --advance=30
+   rive <dir> --screenshot=shots/out.png   --data=onAir=true --advance=1s --data=onAir=false --advance=1s
+   rive <dir> --screenshot=shots/x.png     --data=onAir=true --advance=1s --data=flash=true --advance=5 --probe=600,900
+   ```
+   Look at every PNG (`--scale=0.5` keeps them small). Captures are over an opaque backdrop (`FF1D1D1D`); a probe returning that colour means nothing is drawn there. Probe the cued and Out frames at points where the graphic would be.
+   Literal probe: give every bound text run an unmistakable authored literal (`NAME-LITERAL`). If it ever shows in a capture, that bind is inert.
+4. **Run the test plan once the graphic is confirmed** ([references/test-plan.md](test-plan.md)). "Confirmed" means the user has approved the look and the animation, or has said it's ready for testing. **Don't run the full plan after every iteration.** While the design is still changing, its results go stale with the next change and it costs time on every round: the CLI run takes about 20 s, the engine run minutes and the test engine as well. While iterating, check each change with `--verify`, `inspect` and captures of the states and frames you changed (step 3, or a `--commands` file for an animation). If a change is risky for text, such as a new font or a resized box, try just the long or accented values by hand with `--data`. The plan covers every transport state, and every field and memory map field with empty, very short, very long, wide and accented values, numbers, colours, enums and triggers. It also checks text overrun, collisions and font coverage:
+   ```
+   python scripts/graphic_test.py <dir>            # Rive CLI, ~20 s; needs: python -m pip install pillow fonttools
+   python scripts/graphic_test.py <dir> --engine   # the same plan in the VECTOR CG test engine, ~2 min
+   ```
+   **Trigger map.** A graphic driven entirely from the memory map ([memory-map-graphics.md](memory-map-graphics.md); score graphics such as the UFC scoreboard and the RAF score bug) goes in and out on triggers, not `onAir`. Tell both scripts which ones: `--in-trigger Bout/in --out-trigger Bout/out` (a memory map key, or a bare name for a trigger in the graphic's own view model). Without it the transport checks report the graphic never appearing; `graphic_test.py` prints a hint when it sees triggers named like in/out. The pair is saved in `test_plan.json` as `"transport"`.
+   The plan also sets every text field at once (all long, all very long, random mixes) to catch fields running into each other. In the engine it also measures CPU and GPU frame time and skipped frames in each phase: In, on air, steps, the worst-case update, triggers and Out. A skipped frame is a FAIL. Any overrun or collision is a FAIL. An accent the font can't draw is a WARN; a standard English character it can't draw is a FAIL. The script exits 1 on a failure. Fix any failures and re-run the CLI plan until it passes. Then, after asking the user, run `--engine` on a test engine and look at `build/graphic_test_engine/contact_sheet.pdf` yourself: that PDF is what goes back to the user.
+5. **Publish** the `.riv`: `rive <dir> --publish` (signed in). Output: `<dir>/build/<name>.riv`.
+6. **Prove it in the engine** with [scripts/engine_check.py](../scripts/engine_check.py) (standard-library Python):
+   ```
+   python scripts/engine_check.py <dir>/build/<name>.riv --fields '{"name":"JORDAN LEE"}' --update '{"name":"A MUCH LONGER NAME HERE"}'
+   python scripts/engine_check.py <dir>/build/<name>.riv --in-trigger Bout/in --out-trigger Bout/out --update '{"Bout/leftName":"WOJCIECHOWSKA"}'
+   ```
+   `--update` keys with a `/` are memory map keys (restored afterwards); the rest are fields.
+   It sends the file to the engine as bytes (nothing is copied into the graphics folder), runs `describe` (contract checks, fields, memory map keys), LOADs, snapshots cued / In midway / every step / Out / the second In, checks cued and Out are fully transparent (alpha 0) and steps show something, then unloads. PNGs and `report.json` go to `<dir>/build/engine_check/`. **Open the step PNGs and look at them**: the script checks transparency, not design.
+   Also test by hand what the script doesn't: memory map keys (`PATCH /api/memory-map {"Show/tag":"REPLAY"}`), triggers (`POST /api/graphic/fire {"field":"flash"}`), every enum option, empty and very long strings. With the engine's MCP server (`http://127.0.0.1:8080/mcp`) the same is `describe_graphic`, `load_graphic`, `continue_graphic`, `set_fields`, `fire_trigger`, `snapshot` (use `count`/`intervalMs` to see an In).
+7. **Hand-off.** Run the checklist in `RIVE_GRAPHICS_GUIDE.md` §8. Give the user the contact sheet, the verdict and any failures or warnings.

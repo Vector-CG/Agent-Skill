@@ -58,6 +58,8 @@ def call(api, method, path, body=None, timeout=40):
         raw = e.read()
         status = e.code
         ctype = e.headers.get("Content-Type", "")
+    except OSError as e:  # URLError, connection refused, timeout: the engine isn't answering
+        return 0, {"ok": False, "error": str(getattr(e, "reason", e))}
     if ctype.startswith("image/"):
         return status, raw
     try:
@@ -209,7 +211,8 @@ def main():
     # 1. engine and file
     st, status = call(api, "GET", "/status")
     if st != 200:
-        print(f"Engine not answering at {api} (HTTP {st}). Start VectorCG.exe first.")
+        why = f"HTTP {st}" if st else status.get("error", "no connection")
+        print(f"Engine not answering at {api} ({why}). Ask the user to start a test engine (VectorCG.exe).")
         return 2
     if (status["app"].get("mcp") or {}).get("onAirLock"):
         print(f"The engine at {api} has mcp.onAirLock set: it is ON AIR. Nothing was sent to it. "

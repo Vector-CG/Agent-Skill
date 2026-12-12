@@ -8,10 +8,19 @@ You can ask Claude to make or change a lower third, bug, ticker, scoreboard or t
 
 ```
 skills/vector-cg-rive/
-  SKILL.md                       the skill: workflow, contract rules, locked-engine rules
-  references/
+  SKILL.md                       the core: workflow, locked-engine rules, must-know rules, and which document to read when
+  references/                    read on demand, one topic each
+    setup.md                     installing the Rive CLI, signing in, workspaces, finding Rive docs
+    contract-rules.md            rules that build clean but break the contract, render or engine
     rml-contract-recipes.md      RML for each renderer-contract construct
+    testing.md                   CLI rehearsal, test plan and engine check, step by step
     test-plan.md                 what the graphics test plan checks, and its pass/fail rules
+    memory-map-graphics.md       graphics fed from the memory map, In/Out on triggers
+    animation-patterns.md        sub-element In/Outs, selectable loops, clip wipes, designing the Out
+    design-matching.md           matching a design image or a reference video, frame-by-frame review
+    video-out.md                 CLI renders, recording the engine's NDI output, MP4s for Slack/web
+    editor-round-trip.md         working with designers in the Rive editor (push / pull)
+    tooling.md                   write RML by hand (no generators), Windows gotchas
     workflow-test.md             log of what has been verified, in the CLI and in the engine
   scripts/
     graphic_test.py              runs the test plan and makes a contact sheet (CLI or engine)

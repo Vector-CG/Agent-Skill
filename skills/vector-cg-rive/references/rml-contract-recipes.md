@@ -238,7 +238,7 @@ Memory map key: `Show/tag`. `--data` can't set a global. To check the bind in th
 
 ## Memory-map-driven In/Out
 
-For a graphic driven entirely from the memory map (see SKILL.md). From `tests/raf_scorebug/`: the contract view model keeps only `onAir`/`step`/`stepCount`, and every value plus the in/out triggers live in the global.
+For a graphic driven entirely from the memory map (see [memory-map-graphics.md](memory-map-graphics.md)). From `tests/raf_scorebug/`: the contract view model keeps only `onAir`/`step`/`stepCount`, and every value plus the in/out triggers live in the global.
 
 ```xml
 <ViewModel viewModelType="global" defaultInstanceId="4:2" name="Bout" id="4:1">

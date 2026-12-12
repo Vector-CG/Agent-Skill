@@ -70,7 +70,7 @@ Gaps it exposed:
 | No package fonts | Archivo Black, Oswald and Russo One (OFL, from Google Fonts) stand in; names and clock are wider than the design | Supply the show's fonts |
 | No logo artwork | The first pass redrew the RAF mark without the star in the "A" | **Fixed:** the supplied `raf_logo.svg` went through `rive svg --fragment` and its shapes were pasted in, recoloured white and scaled. The SVG's `clip-path` came through as a `ClippingShape` pointing at a node outside the pasted part, which builds clean and silently breaks the render. Delete such clips |
 | `--data` can't set globals | Clock, scores and round can't be driven in one CLI run | Edit the `Default` value per capture; test for real in the engine |
-| `fitFontSize` sizes against the box | The first pass rendered the scores and clock about 35% small | Rule added to SKILL.md |
+| `fitFontSize` sizes against the box | The first pass rendered the scores and clock about 35% small | Rule added to contract-rules.md |
 | The image has no motion | The In (centre wipe plus logo pop) is invented | Get a motion reference or a designer's timing |
 | Engine | | **Passed.** `engine_check.py` (with an on-air UPDATE to a long name and a green `leftColor`) passed every check. `describe` lists the seven fields and the four `Bout/*` keys. On air, one `PATCH /api/memory-map` (`clock 04:12, round 3, leftScore 10, rightScore 7`) updated all of them in one frame, including a two-digit score. A wrong type (`"Bout/round":"three"`) is skipped and reported, and the picture keeps its last value |
 
