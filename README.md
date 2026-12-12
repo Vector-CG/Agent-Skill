@@ -23,12 +23,43 @@ skills/vector-cg-rive/
 
 ## Requirements
 
-- **Rive CLI** (`rive`, installed in `~/.rive/bin`), signed in with `rive login`. A signed-out CLI can verify and screenshot, but it can't write a `.riv`. Use a workspace on the Cadet plan or above: lower plans watermark the file, and a watermarked file must never go to air.
+- **Rive CLI** (`rive`, installed in `~/.rive/bin`), signed in with `rive login`. A signed-out CLI can verify and screenshot, but it can't write a `.riv`. Use a workspace on the Cadet plan or above: lower plans watermark the file, and a watermarked file must never go to air. See [Installing the Rive CLI](#installing-the-rive-cli).
 - **Python 3** for the scripts. **Pillow** is needed for the contact sheets.
 - **A VECTOR CG test engine** (`VectorCG.exe`) for the engine stage. Its REST API is at `http://127.0.0.1:8080/api` and its MCP server at `/mcp`.
+- **Rive's docs:** the CLI has its own reference (`rive docs <topic>`, `rive docs --search <text>`). For the rest of rive.app's docs, the skill has Claude use the site's agent search API instead of crawling pages: `GET https://rive.app/docs/.well-known/search?q=<query>` returns ranked results as Markdown.
 - The engine's docs in the Rive-CG repo (`docs/RENDERER_CONTRACT.md`, `RIVE_GRAPHICS_GUIDE.md` and `CONTROL_API.md`). These are the authority, and the skill points to them.
 
-## Installing
+## Installing the Rive CLI
+
+Rive's official installer puts the CLI in `~/.rive/bin`. Builds are published for Windows x64, macOS on Apple Silicon and Linux x64.
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://releases.rive.app/cli/install.ps1 | iex
+```
+
+This adds `%USERPROFILE%\.rive\bin` to your user `PATH`. Terminals that were already open, and VS Code until you restart it, won't find `rive` until they restart. Use this installer from Git Bash too: `install.sh` refuses to run on Windows.
+
+**macOS / Linux:**
+
+```bash
+curl -fsSL https://releases.rive.app/cli/install.sh | sh
+```
+
+If `~/.rive/bin` isn't on your `PATH`, the installer prints an `export PATH=...` line. Add it to your shell profile.
+
+**Then check the install and sign in:**
+
+```
+rive --version
+rive doctor
+rive login
+```
+
+`rive login` opens a browser for you to approve the sign-in. `rive update` installs new releases. When Claude finds the CLI missing, the skill tells it to ask you before running the installer.
+
+## Installing the skill
 
 Copy or link `skills/vector-cg-rive` into a skills folder:
 
