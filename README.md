@@ -11,6 +11,8 @@ You can ask Codex or Claude to make or change a lower third, bug, ticker, scoreb
 .agents/plugins/
   marketplace.json               Codex marketplace entry for this repository
 plugin.json                      Codex/ChatGPT plugin manifest for automatic skill installation
+AGENTS.md                        entry point for agents that read AGENTS.md rather than skills
+install.sh, install.ps1          link or copy the skill into any agent's skills folder
 skills/vector-cg-rive/
   SKILL.md                       the core: workflow, locked-engine rules, must-know rules, and which document to read when
   references/                    read on demand, one topic each
@@ -122,6 +124,22 @@ Or from a shell: `claude plugin marketplace add <url>`, then `claude plugin inst
 - **for one project:** `<project>/.claude/skills/vector-cg-rive`
 
 Claude picks it up when a request matches the skill's description. To have Claude drive the engine and the Rive editor directly, add the two MCP servers from `.mcp.json` to your project.
+
+### Other agents
+
+Any agent that can run shell commands and edit files can use the skill, including agents running local models (Ollama and the like). Two routes:
+
+- **Agents that load skill folders:** run the install script from a checkout. It links the skill folder, so it follows the checkout as you pull, or copies it with `--copy` / `-Copy`.
+  ```bash
+  ./install.sh                         # ~/.agents/skills/vector-cg-rive (read by many open agents)
+  ./install.sh --agent claude          # ~/.claude/skills; --agent codex for ~/.codex/skills
+  ./install.sh --project ~/work/show   # <project>/.agents/skills instead of your user folder
+  ./install.sh --dest <skills folder>  # anywhere else
+  ```
+  On Windows, use `.\install.ps1` with `-Agent`, `-Project`, `-Dest`, `-Copy`, `-Force` and `-Uninstall`. It makes a directory junction, which needs no admin rights. Both scripts refuse to overwrite an existing install without `--force` / `-Force`.
+- **Agents that only read `AGENTS.md`:** open the agent in this repository. The root [`AGENTS.md`](AGENTS.md) points it to `skills/vector-cg-rive/SKILL.md`.
+
+The skill asks a lot of the model: exact RML by hand, long rules, and judging screenshots. Use a model with a long context window and reliable tool calling, and one that can see images if it is to review the contact sheets.
 
 ## Using it
 
