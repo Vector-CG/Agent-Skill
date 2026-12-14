@@ -28,3 +28,5 @@ Every example builds clean and has been rendered in the CLI and loaded in the en
 Shared files: `_fonts/Montserrat.ttf` (SIL Open Font License, `_fonts/OFL.txt`) and neutral test cards in `_images/` (`card_16x9.png`, `card_3x4.png`, and `empty.png`, a 1 × 1 transparent default for image fields). The projects reference them with `../_fonts/…` and `../_images/…`; the CLI embeds them when it publishes.
 
 **Images in the CLI:** `--data` can't set an image field. To see another picture, point the `ImageAsset`'s `file` at it in a copy. In the engine, send it as a data URI (`"picture": "data:image/png;base64,…"`).
+
+The examples are under the MIT License (`LICENSE` in this folder), except the Montserrat font, which keeps its SIL Open Font License (`_fonts/OFL.txt`).

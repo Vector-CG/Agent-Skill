@@ -175,4 +175,9 @@ An engine on air has `mcp.onAirLock` set. Both scripts check for the lock first 
 
 The skill is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`). A copy of the licence also sits in `skills/vector-cg-rive/LICENSE`, so installed copies carry it.
 
-The bundled font, Montserrat (in `examples/_fonts/` and `templates/lower_third/`), isn't covered by the GPL. It keeps its own SIL Open Font License, in the `OFL.txt` beside each copy.
+Two folders are under the [MIT License](skills/vector-cg-rive/templates/LICENSE) instead, so you can build your own graphics from them without the GPL's conditions:
+
+- `skills/vector-cg-rive/templates/` (its licence is `templates/LICENSE`)
+- `skills/vector-cg-rive/examples/` (its licence is `examples/LICENSE`)
+
+The bundled font, Montserrat (in `examples/_fonts/` and `templates/lower_third/`), is under neither licence. It keeps its own SIL Open Font License, in the `OFL.txt` beside each copy.
