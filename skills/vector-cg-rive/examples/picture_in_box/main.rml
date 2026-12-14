@@ -1,0 +1,74 @@
+<Rive version="1" kind="fragment">
+    <!-- PICTURE IN A DATA-SIZED BOX: an image that always fills a box whose position and size are data.
+         - Frame: an unpainted Rectangle (origin 0,0) with x, y, width, height bound; it is the clip source.
+         - Picture: a Node with x/y bound (13/14) and a ClippingShape on the frame. Inside it, an ABSOLUTE
+           LayoutComponent at positionLeft/Top 0 with width/height bound (keys 7/8), holding the Image with
+           fit="cover" and a fill/fill participant, bound with key 206.
+         - Without positionTypeValue="absolute", layout boxes under different Nodes still flow side by side.
+         - An image field needs an embedded default; a 1x1 transparent PNG (_images/empty.png) keeps an
+           unset box empty. Here the default is a test card so the CLI shows something.
+         Try: rive . --data=boxW=300 --data=boxH=500 --screenshot=build/tall.png -->
+    <ImageAsset file="../_images/card_16x9.png" name="Card 16x9" id="1:91"/>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyNumber name="boxX" id="1:12"/>
+        <ViewModelPropertyNumber name="boxY" id="1:13"/>
+        <ViewModelPropertyNumber name="boxW" id="1:14"/>
+        <ViewModelPropertyNumber name="boxH" id="1:15"/>
+        <ViewModelPropertyAssetImage name="picture" id="1:16"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceNumber propertyValue="560" viewModelPropertyId="1:12"/>
+            <ViewModelInstanceNumber propertyValue="240" viewModelPropertyId="1:13"/>
+            <ViewModelInstanceNumber propertyValue="800" viewModelPropertyId="1:14"/>
+            <ViewModelInstanceNumber propertyValue="450" viewModelPropertyId="1:15"/>
+            <ViewModelInstanceAssetImage propertyValue="1:91" viewModelPropertyId="1:16"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <Shape name="Frame Outline">
+            <Rectangle originX="0" originY="0" name="Path">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="13"/>
+                    <DataBindContext sourcePathIds="1:1-1:13" propertyKey="14"/>
+                    <DataBindContext sourcePathIds="1:1-1:14" propertyKey="20"/>
+                    <DataBindContext sourcePathIds="1:1-1:15" propertyKey="21"/>
+            </Rectangle>
+            <Stroke thickness="4"><SolidColor colorValue="FFE0E0E0"/></Stroke>
+        </Shape>
+        <Node name="Picture">
+            <DataBindContext sourcePathIds="1:1-1:12" propertyKey="13"/>
+            <DataBindContext sourcePathIds="1:1-1:13" propertyKey="14"/>
+            <ClippingShape sourceId="2:1" name="Clip"/>
+            <LayoutComponent styleId="2:3" name="Picture Box" id="2:2">
+                <DataBindContext sourcePathIds="1:1-1:14" propertyKey="7"/>
+                <DataBindContext sourcePathIds="1:1-1:15" propertyKey="8"/>
+                <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" layoutAlignmentType="center"
+                                      positionTypeValue="absolute" positionLeft="0" positionLeftUnitsValue="points"
+                                      positionTop="0" positionTopUnitsValue="points" name="Picture Box Style" id="2:3"/>
+                <Image assetId="1:91" fit="cover" name="Image">
+                    <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="fill"/>
+                    <DataBindContext sourcePathIds="1:1-1:16" propertyKey="206"/>
+                </Image>
+            </LayoutComponent>
+        </Node>
+        <Shape name="Frame" id="2:1">
+            <Rectangle originX="0" originY="0" name="Path">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="13"/>
+                    <DataBindContext sourcePathIds="1:1-1:13" propertyKey="14"/>
+                    <DataBindContext sourcePathIds="1:1-1:14" propertyKey="20"/>
+                    <DataBindContext sourcePathIds="1:1-1:15" propertyKey="21"/>
+            </Rectangle>
+        </Shape>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+</Rive>

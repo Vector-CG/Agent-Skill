@@ -1,0 +1,5 @@
+name: pinned_layouts
+main: Main
+logs:
+  file: build/rive.log
+  problems: build/problems.log

@@ -1,13 +1,13 @@
 ---
 name: vector-cg-rive
-description: Build, check and hand off broadcast graphics for the VECTOR CG engine as Rive files written in RML with the Rive CLI, no Rive editor needed. Use when asked to create or change a CG graphic, lower third, bug, ticker, scoreboard, topic bar or any .riv for VECTOR CG / Rive-CG; to convert a design into a contract graphic; or to test a .riv against the engine (LOAD / CONTINUE / OUT, fields, memory map, triggers).
+description: Build, check and hand off broadcast graphics for the VECTOR CG engine as Rive files written in RML with the Rive CLI, no Rive editor needed. Use when asked to create or change a CG graphic, lower third, bug, ticker, scoreboard, topic bar or any .riv for VECTOR CG / Vector-CG; to convert a design into a contract graphic; or to test a .riv against the engine (LOAD / CONTINUE / OUT, fields, memory map, triggers).
 ---
 
 # VECTOR CG graphics with the Rive CLI
 
 You write the graphic as RML (Rive's XML markup), compile it with the `rive` CLI, rehearse the CG transport headlessly, then prove it in a running VECTOR CG test engine. The engine plays any file that meets the **renderer contract** with LOAD / CONTINUE / OUT and needs no graphic-specific code.
 
-The authoritative docs are in the engine repo (`Rive-CG/docs/`): `RENDERER_CONTRACT.md` (what a file must contain), `RIVE_GRAPHICS_GUIDE.md` (how graphics are structured) and `CONTROL_API.md` (REST and MCP). Read the contract before your first graphic. For RML itself, use the CLI's reference rather than memory: `rive docs <topic>`, `rive schema <Type>`, `rive docs gotchas`.
+The authoritative docs ship with the engine, in the `docs/` folder next to `VectorCG.exe`. Read the copy from the engine you test against: check the contract version in `RENDERER_CONTRACT.md`'s change log, since features such as memory map images, live NDI image sources and scripting depend on it. The docs are `RENDERER_CONTRACT.md` (what a file must contain), `RIVE_GRAPHICS_GUIDE.md` (how graphics are structured) and `CONTROL_API.md` (REST and MCP). Read the contract before your first graphic. For RML itself, use the CLI's reference rather than memory: `rive docs <topic>`, `rive schema <Type>`, `rive docs gotchas`.
 
 This file is the core. Read the specific documents below only when the task needs them.
 
@@ -18,6 +18,10 @@ This file is the core. Read the specific documents below only when the task need
 | [references/setup.md](references/setup.md) | The CLI is missing, signed out or not on `PATH`; publishing asks for a workspace; you need Rive docs beyond `rive docs` (rive.app search API) |
 | [references/contract-rules.md](references/contract-rules.md) | **Before your first graphic**, and whenever something builds clean but renders wrong |
 | [references/rml-contract-recipes.md](references/rml-contract-recipes.md) | Writing a contract construct: view model, `Main` placement, Hidden/In/Out, Steps, conditions, enums, triggers, globals, clipping, image fields |
+| [references/layout-recipes.md](references/layout-recipes.md) | Panels that grow with their text, wrapping, title-safe caps, slanted ends, switching corners, fitted images, see-through windows |
+| [references/data-recipes.md](references/data-recipes.md) | Converters, formulas, registers, looks that follow data, choosing a layout from an enum, flat fields into components, lists (equal slots, one item per step, computed `stepCount`, counting) |
+| [references/packages.md](references/packages.md) | Several graphics that air together: shared brand globals, screen planning, overlap checks, testing on layers |
+| [examples/](examples/) | A minimal project per layout or data technique, on plain grey shapes: build one and change its fields before using the technique |
 | [references/testing.md](references/testing.md) | Workflow steps 2–7 in full: CLI rehearsal commands, the test plan, `engine_check.py`, manual engine tests |
 | [references/test-plan.md](references/test-plan.md) | What the test plan checks, its pass/fail rules, tuning it, reading the contact sheet |
 | [references/memory-map-graphics.md](references/memory-map-graphics.md) | A graphic fed by a scoring or data system through the memory map, going In/Out on triggers (score bugs, scoreboards) |
@@ -73,4 +77,5 @@ Each of these builds clean and still breaks. The full list, with the reasons, is
 - **Binds:** binds are absolute paths, and every artboard that binds data needs a default state machine.
 - **Layers:** no two layers may key the same property.
 - **Values, not triggers,** for anything that stays on screen. The one exception is In/Out in a memory-map graphic.
-- **Memory map data goes in a global view model.** Image fields can't go there: put them on the graphic's own view model.
+- **Memory map data goes in a global view model.** Image properties of a global need contract 1.9 or later; on an older engine, put image fields on the graphic's own view model.
+- **Luau scripts draw nothing on an engine without scripting support.** The whole graphic is blank, and LOAD gives no warning. Use scripts only when the engine runs them, and publish with `--publish` so they're signed ([contract-rules.md](references/contract-rules.md#luau-scripts)).

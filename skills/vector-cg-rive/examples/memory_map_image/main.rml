@@ -1,0 +1,47 @@
+<Rive version="1" kind="fragment">
+    <!-- MEMORY MAP IMAGE (engine contract 1.9 and later): an image property of a GLOBAL view model
+         is a memory map key, here Brand/logo. Every graphic showing the key shows the same image.
+         Set it over REST only (never UDP):
+           PATCH /api/memory-map {"Brand/logo": {"image": "data:image/png;base64,..."}}
+         or {"image": "<path inside graphic.folders>"}; from contract 1.10 also "ndi/<sender name>".
+         {"image": ""} is NO image (the slot goes empty), not the default. A null value removes the key,
+         but a loaded graphic keeps showing what it had: only a LOAD brings back the embedded image
+         (verified in the engine). On an engine before 1.9, image properties of
+         globals are ignored: use an operator image field (fit_image) instead.
+         The Image is fitted in a layout slot exactly as in fit_image. -->
+    <ImageAsset file="../_images/card_16x9.png" name="Card 16x9" id="1:91"/>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <ViewModel viewModelType="global" defaultInstanceId="3:2" name="Brand" id="3:1">
+        <ViewModelPropertyAssetImage name="logo" id="3:10"/>
+        <ViewModelInstance exports="true" name="Default" id="3:2">
+            <ViewModelInstanceAssetImage propertyValue="1:91" viewModelPropertyId="3:10"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <LayoutComponent width="320" height="180" styleId="2:2" name="Logo Slot" id="2:1">
+            <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" layoutAlignmentType="center"
+                                  positionTypeValue="absolute" positionLeft="1504" positionLeftUnitsValue="points"
+                                  positionTop="64" positionTopUnitsValue="points" name="Logo Slot Style" id="2:2"/>
+            <Image assetId="1:91" fit="contain" name="Logo" id="2:3">
+                <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="fill"/>
+                <DataBindContext sourcePathIds="3:1-3:10" propertyKey="206"/>
+            </Image>
+        </LayoutComponent>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+</Rive>

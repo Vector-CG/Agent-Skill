@@ -1,0 +1,109 @@
+<Rive version="1" kind="fragment">
+    <!-- FLAT FIELDS INTO A REUSED COMPONENT: operators see name1, name2; each placement of one
+         Tag component still gets its own view model.
+         - The component (Tag artboard, isComponent) has its own view model, Tag, with `name`.
+         - The main view model holds one nested Tag per placement, named with a leading `_`
+           (_tag1, _tag2) so it stays out of the operator's fields. The default instance points each
+           one at its own Tag instance (ViewModelInstanceViewModel propertyValue = instance id).
+         - Each NestedArtboard is bound to its own nested view model with dataBindPathIds.
+         - The relay: a hidden Text (opacity 0) whose run binds text (key 268) twice: forward from
+           nameN, and direction="true" into _tagN/name. Whatever the operator types in name1 is
+           written into _tag1/name, which the first placement draws.
+         - The same relay works for numbers through a hidden register (see register_formula):
+           width from the field, computedWidth reverse-bound into _tagN/<prop>.
+         Try: rive . "--data=name1=A MUCH LONGER NAME" -->
+    <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
+    <ViewModel defaultInstanceId="3:2" name="Tag" id="3:1">
+        <ViewModelPropertyString name="name" id="3:10"/>
+        <ViewModelInstance exports="true" name="Default" id="3:2">
+            <ViewModelInstanceString propertyValue="NAME" viewModelPropertyId="3:10"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Tag 1" id="3:3">
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="3:10"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Tag 2" id="3:4">
+            <ViewModelInstanceString propertyValue="" viewModelPropertyId="3:10"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyString name="name1" id="1:12"/>
+        <ViewModelPropertyString name="name2" id="1:13"/>
+        <ViewModelPropertyViewModel viewModelReferenceId="3:1" name="_tag1" id="1:14"/>
+        <ViewModelPropertyViewModel viewModelReferenceId="3:1" name="_tag2" id="1:15"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceString propertyValue="FIRST NAME" viewModelPropertyId="1:12"/>
+            <ViewModelInstanceString propertyValue="SECOND" viewModelPropertyId="1:13"/>
+            <ViewModelInstanceViewModel propertyValue="3:3" viewModelPropertyId="1:14"/>
+            <ViewModelInstanceViewModel propertyValue="3:4" viewModelPropertyId="1:15"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <NestedArtboard artboardId="4:1" dataBindPathIds="1:1-1:14" x="240" y="400" name="Tag 1" id="2:1">
+            <NestedStateMachine animationId="4:50" name="Tag"/>
+        </NestedArtboard>
+        <NestedArtboard artboardId="4:1" dataBindPathIds="1:1-1:15" x="240" y="600" name="Tag 2" id="2:2">
+            <NestedStateMachine animationId="4:50" name="Tag"/>
+        </NestedArtboard>
+        <!-- Relays (hidden): nameN forward, _tagN/name reverse. -->
+        <Text opacity="0" wrapValue="noWrap" name="Relay 1" id="2:10">
+            <TextStylePaint fontSize="10" fontAssetId="1:90" id="2:11">
+                <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+            </TextStylePaint>
+            <TextValueRun styleId="2:11" text="">
+                <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+                <DataBindContext sourcePathIds="1:1-1:14-3:10" propertyKey="268" direction="true"/>
+            </TextValueRun>
+        </Text>
+        <Text opacity="0" wrapValue="noWrap" name="Relay 2" id="2:12">
+            <TextStylePaint fontSize="10" fontAssetId="1:90" id="2:13">
+                <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+            </TextStylePaint>
+            <TextValueRun styleId="2:13" text="">
+                <DataBindContext sourcePathIds="1:1-1:13" propertyKey="268"/>
+                <DataBindContext sourcePathIds="1:1-1:15-3:10" propertyKey="268" direction="true"/>
+            </TextValueRun>
+        </Text>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+    <!-- The component: a panel that hugs its name (see hug_panel). Bound to its own view model. -->
+    <Artboard isComponent="true" defaultStateMachineId="4:50" viewModelId="3:1" x="2100" y="0" width="1200" height="80" styleId="4:2" name="Tag" id="4:1">
+        <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft"
+                              layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Tag Style" id="4:2"/>
+        <LayoutComponent height="80" styleId="4:4" name="Panel" id="4:3">
+            <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="center"
+                                  layoutWidthScaleType="hug" layoutHeightScaleType="fixed"
+                                  paddingLeft="24" paddingRight="24" name="Panel Style" id="4:4"/>
+            <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+            <Text alignValue="center" wrapValue="noWrap" name="Name" id="4:5">
+                <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/>
+                <TextStylePaint fontSize="44" fontAssetId="1:90" id="4:6">
+                    <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="700"/>
+                </TextStylePaint>
+                <TextValueRun styleId="4:6" text="NAME">
+                    <DataBindContext sourcePathIds="3:1-3:10" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+        </LayoutComponent>
+        <StateMachine name="Tag" id="4:50">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="4:52"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="4:60" x="200" id="4:52"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="4:60"/>
+    </Artboard>
+</Rive>

@@ -1,0 +1,5 @@
+name: picture_in_box
+main: Main
+logs:
+  file: build/rive.log
+  problems: build/problems.log

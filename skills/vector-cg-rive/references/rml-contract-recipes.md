@@ -234,7 +234,7 @@ The flash timeline starts and ends at rest (opacity 0 → 0.6 → 0) on an objec
 </TextValueRun>
 ```
 
-Memory map key: `Show/tag`. `--data` can't set a global. To check the bind in the CLI, change the instance value, capture, and change it back. `--data-dump=-` lists globals.
+Memory map key: `Show/tag`. In the CLI, set it with `--data=globals/Show/tag=REPLAY` (or a `data globals/Show/tag=REPLAY` line in a `--commands` file). `--data-dump=-` lists globals.
 
 ## Memory-map-driven In/Out
 
@@ -322,9 +322,15 @@ screenshot shots/out.png
 
 ## Not yet covered by the template
 
-Look these up before use, build them in a scratch project first, and test in the engine:
+Layout and data techniques that the template doesn't use have their own recipes, each with a minimal example project: [layout-recipes.md](layout-recipes.md) (panels fitted to text, wrapping, title-safe caps, slanted ends, keyed layout values, fitted images, see-through windows) and [data-recipes.md](data-recipes.md) (converters, formulas, registers, looks that follow data, layouts from an enum, flat fields into components, lists).
 
-- **List fields** (`ViewModelPropertyList`, `ArtboardComponentList`, `listIndex`): `rive docs data` → "Lists and repeated artboards". The `Default` instance must hold at least one item (contract §6).
-- **Image fields** (`ViewModelPropertyAssetImage`, `ImageAsset`): `rive docs data` → "Changing assets through data binding", `rive docs assets`. Embed the default image. Tested in the engine on the RAF score bug's flags (workflow-test.md, "Tenth test"): bind the `Image` with `propertyKey="206"`, and supply replacements at the slot's pixel size, since an `Image` doesn't fit them. Images can't be memory-map globals: put them on the graphic's own view model.
-- **Panels fitted to text** (computed width written back with a reverse bind): `rive docs data` → "Converters", and the guide's §7b item 9.
-- **A computed `stepCount`** (bind `stepCount` to a list length through converters).
+For anything else, look it up before use, build it in a scratch project first, and test it in the engine:
+
+- **List fields** (`ViewModelPropertyList`, `ArtboardComponentList`, `listIndex`): [data-recipes.md](data-recipes.md#lists), and `rive docs data` → "Lists and repeated artboards". The `Default` instance must hold at least one item (contract §6).
+- **Image fields** (`ViewModelPropertyAssetImage`, `ImageAsset`): `rive docs data` → "Changing assets through data binding", `rive docs assets`. Embed a default image (a 1 × 1 transparent PNG keeps an empty slot clear). Bind the `Image` with `propertyKey="206"`. Tested in the engine (workflow-test.md, "Tenth test"):
+  - **Fit:** a bare `Image` draws at its own pixel size, so a replacement of another size or aspect breaks the slot. To fit any image, put the `Image` with `fit="contain"` (or `cover`) and a `fill`/`fill` `LayoutParticipant` inside a fixed-size `LayoutComponent` ([layout-recipes.md](layout-recipes.md#fit-a-replaceable-image)).
+  - **Global images (contract 1.9 and later):** an image property of a global view model is a memory map key, set with `PATCH /api/memory-map {"Brand/logo": {"image": "<path or data URI>"}}` (never over UDP). Every graphic showing the key shows the same image. `{"image": ""}` empties it (it doesn't restore the embedded default; only a LOAD does). On an older engine, image properties of globals are ignored: put them on the graphic's own view model.
+  - **Where images come from:** a file path must be inside the engine's `graphic.folders`, or it's refused. A data URI (`data:image/png;base64,...`) needs no copying. From contract 1.10, `ndi/<sender name>` plays a live NDI source in the image (`aux/1` is a test image).
+  - **CLI:** `--data` can't set an image field ("no property at this path"). To render other pictures, change the default asset in a scratch copy.
+- **Panels fitted to text:** a layout does it with no binds ([layout-recipes.md](layout-recipes.md#a-panel-that-grows-with-its-text)).
+- **A computed `stepCount`:** from a list's length through a hidden layout box ([data-recipes.md](data-recipes.md#one-item-per-step-and-stepcount-from-the-list)).

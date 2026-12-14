@@ -1,0 +1,127 @@
+# Layout recipes
+
+How to make panels, text and pictures size themselves from the data, with Rive layout rather than binds or scripts.
+
+Each recipe has a minimal project in [`examples/`](../examples/). It shows that one technique on plain grey shapes, with no look to copy. Build the example, change its fields, and read its header comment before you use the technique in a graphic. Every example has been rendered in the CLI and loaded in the engine (contract 1.10).
+
+## Contents
+
+- [Basics: layout boxes in RML](#basics-layout-boxes-in-rml)
+- [A panel that grows with its text](#a-panel-that-grows-with-its-text)
+- [Wrap to two lines instead of shrinking](#wrap-to-two-lines-instead-of-shrinking)
+- [Hard cap at title safe](#hard-cap-at-title-safe)
+- [Slanted ends and outlines on a growing panel](#slanted-ends-and-outlines-on-a-growing-panel)
+- [Switch corner or size with a pose](#switch-corner-or-size-with-a-pose)
+- [Fit a replaceable image](#fit-a-replaceable-image)
+- [See-through windows](#see-through-windows)
+- [A picture that fills a data-driven box](#a-picture-that-fills-a-data-driven-box)
+- [Layouts that follow data](#layouts-that-follow-data)
+
+## Basics: layout boxes in RML
+
+- A `LayoutComponent` is a flex box; its `LayoutComponentStyle` (by `styleId`) holds direction, alignment, padding, gaps and sizing. A child `Text`, `Image` or shape takes part through a `LayoutParticipant`.
+- **Put `width`/`height` on the `LayoutComponent`, not on its style.** On the style it's a build error.
+- **Sizing:** `layoutWidthScaleType` / `layoutHeightScaleType` are `fixed`, `hug` (follow the children) or `fill` (take the parent's space).
+- **`layoutAlignmentType`** places the children: topLeft 0, topCenter 1, topRight 2, centerLeft 3, center 4, centerRight 5, bottomLeft 6, bottomCenter 7, bottomRight 8. On a fixed box holding a hugging panel, it also decides which way the panel grows: centerLeft grows rightwards, centerRight leftwards.
+- **Two or more top-level `LayoutComponent`s in one artboard flow side by side,** like a flex row. Their `x`/`y` only offset them from where the flow puts them. The same goes for layout boxes under different `Node`s. Pin each one with `positionTypeValue="absolute"` plus `positionLeft` / `positionTop` and their `*UnitsValue="points"` on its style. Example: [`pinned_layouts`](../examples/pinned_layouts/main.rml).
+- **Sizes in points:** `maxWidth`, `maxHeight`, padding, gaps and positions each need their `*UnitsValue="points"`, or they are ignored.
+- **Bind keys:** a `LayoutComponent`'s or artboard's `width` 7 and `height` 8; `computedWidth` 810 and `computedHeight` 811 (read the laid-out size back with `direction="true"`); `LayoutParticipant.maxWidth` 500. A shape's `x`/`y` are 13/14 and a `Rectangle`'s `width`/`height` 20/21.
+
+## A panel that grows with its text
+
+The panel hugs its text, the text grows up to a cap, and past the cap the text shrinks. No binds. Example: [`hug_panel`](../examples/hug_panel/main.rml).
+
+- **Anchor:** a fixed `LayoutComponent` whose alignment picks the growth direction (centerLeft or centerRight).
+- **Panel:** width `hug`, height fixed, with padding around the text.
+- **Text:** `overflowValue="fitFontSize"`, `wrapValue="noWrap"`, and a `hug`/`hug` participant with **`hugUnbounded="true"`** and `maxWidth` (+ `maxWidthUnitsValue="points"`). Without `hugUnbounded`, `fitFontSize` under a hugging parent renders tiny.
+- **`verticalAlignValue="middle"`,** or the shrunk text sits high.
+- **Equal padding:** an italic font's ink leans right, so move a pixel or two of padding from left to right. `graphic_test.py` warns when the space either side of the ink differs by more than 3 px ([test-plan.md](test-plan.md)).
+
+## Wrap to two lines instead of shrinking
+
+In a fixed-height bar, long text wraps onto a second line before it shrinks. Example: [`wrap_two_lines`](../examples/wrap_two_lines/main.rml).
+
+- One `Text` with `wrapValue="wrap"` and `overflowValue="fitFontSize"`. Its participant is `hug`/`hug` with **both** `maxWidth` (the cap) and `maxHeight` (the bar's text height), each with `*UnitsValue="points"`. It stays on one line while that's the larger size, then wraps, then shrinks.
+- **These collapse the box to one word's width** (hug measures min-content): wrap with a `fixed` participant height, with `hugUnbounded`, with `sizingValue="autoHeight"`, or with `fitFontSizeResizesBox="false"`.
+- Wrap with `overflowValue="visible"` grows the box taller instead.
+
+## Hard cap at title safe
+
+Make the anchor box end exactly at the safe edge (x 1824 for a 5% inset at 1920). Then set the text's `maxWidth` to the anchor width minus every fixed piece and padding in the row. The row then can't pass the edge with any text. Measured: the row stops at x 1823 in both the CLI and the engine.
+
+If the graphic sits in a scaled wrapper, work in the wrapper's units, and measure the ink on a render rather than trusting the RML numbers ([packages.md](packages.md#measure-the-ink)).
+
+## Slanted ends and outlines on a growing panel
+
+A panel with slanted ends (a parallelogram) that still hugs its text. This is a shape technique; the look is yours.
+
+- **Ends:** fixed-size `LayoutComponent` cells (say 16 × 64) holding `PointsPath` shapes **without** a participant. A `PointsPath` keeps its drawn size. Given a `fill` participant it stretches, and the slant changes with the text.
+- **Body:** a hugging `LayoutComponent` between the ends with `marginLeft="-1" marginRight="-1"`, so it overlaps each cell by 1 px and no seam shows.
+- **Touching panels share vertices exactly:** one panel's top-right x is the next one's top-left x. Any gap shows the background as a strip.
+- **Outline:** open-path strokes in the end cells (the slant plus its bit of top or bottom edge). In the body, two absolute 2 px `LayoutComponent` lines pinned with `positionLeft="0"` and `positionRight="0"`, at `positionTop="-1"` and `positionBottom="-1"`.
+
+```xml
+<LayoutComponent width="16" height="64" styleId="…" name="Left End" id="…">
+    <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="…" id="…"/>
+    <Shape name="Left End Fill">
+        <PointsPath isClosed="true">
+            <StraightVertex x="16" y="0"/><StraightVertex x="16" y="64"/><StraightVertex x="0" y="64"/>
+        </PointsPath>
+        <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+    </Shape>
+</LayoutComponent>
+<LayoutComponent height="64" styleId="…" name="Body" id="…">
+    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft"
+                          layoutWidthScaleType="hug" layoutHeightScaleType="fixed"
+                          marginLeft="-1" marginRight="-1" paddingLeft="8" paddingRight="10" name="…" id="…"/>
+    <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+    <!-- outline line: absolute, spans the body -->
+    <LayoutComponent height="2" styleId="…" name="Top Line" id="…">
+        <LayoutComponentStyle positionTypeValue="absolute"
+                              positionLeft="0" positionLeftUnitsValue="points"
+                              positionRight="0" positionRightUnitsValue="points"
+                              positionTop="-1" positionTopUnitsValue="points"
+                              widthUnitsValue="auto" layoutHeightScaleType="fixed" name="…" id="…"/>
+        <Fill><SolidColor colorValue="FF808080"/></Fill>
+    </LayoutComponent>
+    <Text …/>
+</LayoutComponent>
+```
+
+## Switch corner or size with a pose
+
+A 1-frame hold animation can key layout values, and a state machine layer picks the pose from a field. Example: [`switch_corner`](../examples/switch_corner/main.rml), which moves a growing panel between the left and right of the screen.
+
+- Key the anchor style's `layoutAlignmentType` with `KeyFrameUint` (`interpolationType="hold"`), on the **style's** id. 3 = centerLeft, 5 = centerRight. Let the anchor span the title-safe width.
+- The same works for a style's `positionLeft`, a `LayoutComponent`'s `width`, and a `LayoutParticipant`'s `maxWidth` (give the participant an `id`). Verified switching on air in the engine.
+- Don't also bind a property you key: the two fight.
+
+## Fit a replaceable image
+
+A bare `Image` draws at its own pixel size, so a replacement of another size or aspect breaks the slot. Example: [`fit_image`](../examples/fit_image/main.rml).
+
+- Put the `Image` inside a fixed-size `LayoutComponent` (`layoutAlignmentType="center"`), with `fit="contain"` (or `cover`) and a `fill`/`fill` `LayoutParticipant`.
+- Bind it with `propertyKey="206"` to a `ViewModelPropertyAssetImage`, and embed a default image. A 1 × 1 transparent PNG keeps an empty slot clear.
+- The same layout fits a memory-map image: [`memory_map_image`](../examples/memory_map_image/main.rml). Contract 1.9 and later; `{"image": ""}` empties the slot, and only a LOAD brings back the embedded default.
+- The CLI's `--data` can't set an image ("no property at this path"). To render another picture, point the default asset at it in a scratch copy. Image sources in the engine: [rml-contract-recipes.md](rml-contract-recipes.md#not-yet-covered-by-the-template).
+
+## See-through windows
+
+A full-screen panel with holes where video shows through (a multi-box or DVE frame). Example: [`evenodd_windows`](../examples/evenodd_windows/main.rml).
+
+- The background is **one** `Shape`: a full-screen `PointsPath`, plus one `Rectangle` per window (`originX="0" originY="0"`, x/y/width/height bound: 13/14 on a node, 20/21 on the rectangle). Its `Fill` has `fillRule="evenOdd"`, so the windows are holes.
+- **Decoration that must never cover a window** goes in a `Node` with `<ClippingShape sourceId="<the background shape>" fillRule="evenOdd"/>`.
+- **A frame outline** is a separate stroke-only `Rectangle` with the same binds, drawn above the background.
+- A window of zero size disappears, so hiding a box is `width = enabled × size`.
+
+## A picture that fills a data-driven box
+
+A picture that covers a window whose position and size come from data. Example: [`picture_in_box`](../examples/picture_in_box/main.rml).
+
+- A `Node` with x/y bound (13/14) holds a `ClippingShape` pointing at the box's frame shape. Inside it is an **absolute** `LayoutComponent` (`positionLeft`/`positionTop` = 0) with width/height bound (7/8), holding an `Image fit="cover"` with a `fill`/`fill` participant.
+- Without `positionTypeValue="absolute"`, layout boxes under different `Node`s still flow side by side, so pin them even inside separate nodes.
+- Put it behind an even-odd background (above) so it only shows through its window.
+
+## Layouts that follow data
+
+When a choice field rearranges the whole graphic (one box, two boxes, a 2 × 2 grid), bind positions and sizes through formulas rather than building a pose per option. That's in [data-recipes.md](data-recipes.md#choose-a-layout-from-an-enum). For sizes that depend on a list's length, see [equal slots](data-recipes.md#equal-slots-from-a-list).

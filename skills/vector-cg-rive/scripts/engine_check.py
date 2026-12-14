@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Step a .riv through a running VECTOR CG test engine and save a snapshot of every stage.
 
-    python engine_check.py <file.riv> [--api http://127.0.0.1:8080/api] [--fields '{"name":"X"}']
+    python engine_check.py <file.riv or project dir> [--api http://127.0.0.1:8080/api] [--fields '{"name":"X"}']
                            [--update '{"name":"A VERY LONG NAME"}'] [--out <dir>] [--keep]
                            [--in-trigger Bout/in --out-trigger Bout/out]
+                           [--layer 5] [--with other.riv@3 ...] [--memory-map '{"Brand/logo":{"image":"@logo.png"}}']
+                           [--no-text-check]
 
 Trigger map: for a graphic taken in and out by triggers instead of onAir (a memory map driven
 score graphic), --in-trigger / --out-trigger name them: a memory map key ("Bout/in", fired with
@@ -12,6 +14,16 @@ The In is then CONTINUE plus the In trigger (CONTINUE only so the engine's step 
 the graphic should ignore onAir), and the Out is the Out trigger plus OUT. --update keys with a
 "/" go to the memory map, the rest are fields.
 
+Packages: --layer runs the graphic on that layer (default: the engine's default layer).
+--with <file.riv or project dir>@<layer> (repeatable) loads another graphic on another layer and
+takes it in first, so the snapshots show the stack as it will go to air: check overlaps there.
+The checks then compare with a snapshot of the others alone instead of expecting blank.
+--memory-map writes memory map keys before LOAD (brand colours, globals, images) and puts back
+what they held at the end (a key that wasn't set is removed). An image value {"image": "@<file>"}
+is sent as a data URI, so the file needn't be in the engine's graphic.folders; {"image": ""} is
+no image. Removing a key doesn't change what a loaded graphic shows: only a LOAD brings back the
+authored image.
+
 What it does (the guide's section 4.7, automated):
   1. checks that the engine answers and isn't on air (mcp.onAirLock), then sends the .riv
      as its bytes (POST /graphic/describe and /graphic/load with "data"), so nothing is left in
@@ -19,8 +31,11 @@ What it does (the guide's section 4.7, automated):
   2. describe: contract checks, fields, memory map keys, warnings (no load on air)
   3. LOAD (with --fields), snapshot: cued must be blank
   4. CONTINUE (In), snapshot the In midway and settled at step 0
-  5. CONTINUE through every step (live stepCount), snapshot each
-  6. optional UPDATE (--update) on the last step, snapshot
+  5. CONTINUE through every step (live stepCount), snapshot each. At each step every string
+     field is set to a probe value and back: a field that changes nothing at any step FAILs
+     (text that doesn't draw, e.g. a font the engine can't load). --no-text-check skips it
+  6. optional UPDATE (--update) on the last step, snapshot; if it raised stepCount (a longer
+     list), CONTINUE through the new steps too
   7. CONTINUE on the last step plays the Out, snapshot: must be blank
   8. CONTINUE again (the second In), snapshot: must match the first step 0
   9. OUT, then UNLOAD unless --keep; read /api/performance
@@ -32,6 +47,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import shutil
 import struct
 import sys
@@ -139,11 +155,62 @@ def main():
     ap.add_argument("--keep", action="store_true", help="leave the graphic loaded (cued) at the end")
     ap.add_argument("--in-trigger", help="trigger that takes the graphic in (memory map key or trigger field)")
     ap.add_argument("--out-trigger", help="trigger that takes the graphic out")
+    ap.add_argument("--layer", type=int, help="layer to run the graphic on (default: the engine's default layer)")
+    ap.add_argument("--with", dest="others", action="append", default=[], metavar="FILE@LAYER",
+                    help="another graphic (.riv or project dir) taken in on that layer first, to check the stack")
+    ap.add_argument("--memory-map", help="JSON of memory map keys to write before LOAD (restored at the end); "
+                    'an image value {"image":"@file.png"} is sent as a data URI')
+    ap.add_argument("--no-text-check", action="store_true", help="skip the per-step check that string fields draw")
     a = ap.parse_args()
     if bool(a.in_trigger) != bool(a.out_trigger):
         ap.error("--in-trigger and --out-trigger go together")
+    def resolve(path):
+        if os.path.isdir(path):  # a project folder: use its published build/<name>.riv
+            pname = os.path.basename(os.path.abspath(path))
+            yaml = os.path.join(path, "rive.yaml")
+            if os.path.exists(yaml):
+                m = re.search(r"^name:\s*(\S+)", open(yaml, encoding="utf-8").read(), re.M)
+                pname = m.group(1) if m else pname
+            riv = os.path.join(path, "build", pname + ".riv")
+            if not os.path.exists(riv):
+                ap.error(f"{path} is a project folder with no {riv}: publish it first (rive {path} --publish), "
+                         "or pass the .riv itself")
+            return riv
+        if not os.path.isfile(path):
+            ap.error(f"{path} doesn't exist: pass the published .riv (build/<name>.riv) or its project folder")
+        return path
+
+    if os.path.isdir(a.riv):  # scripts draw nothing on an engine without scripting support, with no warning at LOAD
+        scripted = sorted({m for root, dirs, files in os.walk(a.riv) if "build" not in root
+                           for fn in files if fn.endswith(".rml")
+                           for m in re.findall(r"<(ScriptAsset|ScriptedDataConverter|Scripted\w+)\b",
+                                               open(os.path.join(root, fn), encoding="utf-8").read())})
+        if scripted:
+            print(f"  note: the project uses Luau scripts ({', '.join(scripted)}). On an engine without "
+                  "scripting support the whole graphic draws nothing; the file must be published with --publish (signed).")
+    a.riv = resolve(a.riv)
+    others = []
+    for w in a.others:
+        path, _, layer = w.rpartition("@")
+        if not path or not layer.isdigit():
+            ap.error(f"--with {w}: give it as <file.riv or project dir>@<layer>")
+        if a.layer is not None and int(layer) == a.layer:
+            ap.error(f"--with {w}: layer {layer} is the graphic under test's layer")
+        others.append((resolve(path), int(layer)))
+    mm_load = {}
+    if a.memory_map:
+        for k, v in json.loads(a.memory_map).items():
+            if isinstance(v, dict) and str(v.get("image", "")).startswith("@"):
+                f = v["image"][1:]
+                if not os.path.isfile(f):
+                    ap.error(f"--memory-map {k}: no file {f}")
+                mime = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}.get(
+                    f.rsplit(".", 1)[-1].lower(), "application/octet-stream")
+                v = {"image": f"data:{mime};base64," + base64.b64encode(open(f, "rb").read()).decode("ascii")}
+            mm_load[k[8:] if k.startswith("globals/") else k] = v
 
     api = a.api.rstrip("/")
+    G = "/graphic" if a.layer is None else f"/layers/{a.layer}/graphic"  # the graphic under test's routes
     name = os.path.splitext(os.path.basename(a.riv))[0]
     out = a.out or os.path.join(os.path.dirname(os.path.abspath(a.riv)), "engine_check")
     os.makedirs(out, exist_ok=True)
@@ -192,11 +259,11 @@ def main():
         if "/" in name:
             st, r = call(api, "PATCH", "/memory-map", {name: True})
         else:
-            st, r = call(api, "POST", "/graphic/fire", {"field": name})
+            st, r = call(api, "POST", G + "/fire", {"field": name})
         check(f"fire {name}", st == 200 and r.get("ok", True), r.get("error", ""))
 
     def take_in():
-        gr = command("/graphic/continue")
+        gr = command(G + "/continue")
         if a.in_trigger:
             fire(a.in_trigger)
         return gr
@@ -205,8 +272,8 @@ def main():
         """The Out: with a trigger map the Out trigger then OUT; else the last step's CONTINUE."""
         if a.out_trigger:
             fire(a.out_trigger)
-            return command("/graphic/out")
-        return command("/graphic/continue")
+            return command(G + "/out")
+        return command(G + "/continue")
 
     # 1. engine and file
     st, status = call(api, "GET", "/status")
@@ -221,6 +288,9 @@ def main():
     report["engine"] = {k: status["app"].get(k) for k in ("instanceId", "resolution", "frameRate")}
     with open(a.riv, "rb") as f:
         source = {"data": base64.b64encode(f.read()).decode("ascii"), "name": os.path.basename(a.riv)}
+    if others:
+        report["layers"] = {"test": a.layer if a.layer is not None else status["app"].get("defaultLayer"),
+                            "with": [{"file": f, "layer": l} for f, l in others]}
 
     # 2. describe (bytes; an engine without uploads answers 404/405, so copy the file in)
     st, d = call(api, "POST", "/graphic/describe", source)
@@ -250,11 +320,18 @@ def main():
         json.dump(report, open(os.path.join(out, "report.json"), "w"), indent=2)
         return 1
 
-    # 3. load, cued blank
+    # 3. memory map (restored at the end), load, cued blank
+    if mm_load:
+        st, before = call(api, "GET", "/memory-map")
+        for k in mm_load:
+            old = (before.get("values") or {}).get(k)
+            restore_mm[k] = old  # None: the key wasn't set, so it is removed again
+        st, r = call(api, "PATCH", "/memory-map", mm_load)
+        check("memory map write before LOAD", st == 200 and r.get("ok", True), r.get("error", ""))
     body = dict(source)
     if a.fields:
         body["fields"] = json.loads(a.fields)
-    gr = command("/graphic/load", body)
+    gr = command(G + "/load", body)
     if gr is None:
         json.dump(report, open(os.path.join(out, "report.json"), "w"), indent=2)
         return 1
@@ -262,23 +339,60 @@ def main():
     time.sleep(0.3)
     snap("cued", "blank")
 
+    # 3b. the other graphics of the stack, taken in on their layers
+    base = None  # snapshot of the other layers alone
+    for f, layer in others:
+        with open(f, "rb") as fh:
+            src = {"data": base64.b64encode(fh.read()).decode("ascii"), "name": os.path.basename(f)}
+        if command(f"/layers/{layer}/graphic/load", src) is not None:
+            command(f"/layers/{layer}/graphic/continue")
+    if others:
+        time.sleep(a.settle)
+        base = snap("others_only", None)
+
+    def same_as_base(png):
+        return png is not None and base is not None and png == base
+
     # 4. In
     take_in()
     time.sleep(0.25)
     snap("in_midway", None)
     time.sleep(a.settle)
     first = snap("step0", "visible")
+    if others and same_as_base(first):
+        check("step0 shows the graphic over the others", False, "the snapshot matches the other layers alone")
 
-    # 5. steps
-    st, cur = call(api, "GET", "/graphic")
+    # 5. steps; at each, check that every string field draws
+    st, cur = call(api, "GET", G)
     count = int(cur["graphic"]["stepCount"])
     report["stepCount"] = count
+    strings = [f["name"] for f in cur["graphic"].get("fields", []) if f.get("type") == "string"]
+    undrawn = set() if a.no_text_check else set(strings)
+
+    def text_check(shot):
+        """Set each string field not yet seen to draw to a probe value; keep those that change nothing."""
+        if not undrawn or shot is None:
+            return
+        st, now = call(api, "GET", G)
+        values = now["graphic"].get("values", {})
+        for fname in sorted(undrawn):
+            old = values.get(fname)
+            probe = "WWWW 0123" if old != "WWWW 0123" else "MMMM 4567"
+            call(api, "PATCH", G + "/fields", {fname: probe})
+            time.sleep(0.3)
+            st, png = call(api, "GET", "/output/snapshot")
+            call(api, "PATCH", G + "/fields", {fname: old if old is not None else ""})
+            if isinstance(png, bytes) and png != shot:
+                undrawn.discard(fname)
+        time.sleep(0.3)
+
+    text_check(first)
     for n in range(1, count):
         time.sleep(LOCKOUT_S)
-        gr = command("/graphic/continue")
+        gr = command(G + "/continue")
         time.sleep(a.settle)
         check(f"engine at step {n}", gr is not None and gr["step"] == n)
-        snap(f"step{n}", "visible")
+        text_check(snap(f"step{n}", "visible"))
 
     # 6. update on air
     if a.update:
@@ -286,15 +400,34 @@ def main():
         mm = {k: v for k, v in upd.items() if "/" in k}
         fl = {k: v for k, v in upd.items() if "/" not in k}
         if fl:
-            st, r = call(api, "PATCH", "/graphic/fields", fl)
+            st, r = call(api, "PATCH", G + "/fields", fl)
             check("UPDATE on air", st == 200 and r.get("ok"), r.get("error", ""))
         if mm:
             st, before = call(api, "GET", "/memory-map")
-            restore_mm.update({k: (before.get("values") or {}).get(k) for k in mm})
+            restore_mm.update({k: (before.get("values") or {}).get(k) for k in mm if k not in restore_mm})
             st, r = call(api, "PATCH", "/memory-map", mm)
             check("memory map write on air", st == 200 and r.get("ok", True), r.get("error", ""))
         time.sleep(0.5)
-        snap("updated", "visible")
+        text_check(snap("updated", "visible"))
+        # a longer list can raise stepCount on air: play the new steps before the Out
+        st, cur = call(api, "GET", G)
+        new_count = int(cur["graphic"]["stepCount"])
+        if new_count != count:
+            print(f"  ..   stepCount {count} -> {new_count} after the update")
+            report["stepCountAfterUpdate"] = new_count
+        for n in range(count, new_count):
+            time.sleep(LOCKOUT_S)
+            gr = command(G + "/continue")
+            time.sleep(a.settle)
+            check(f"engine at new step {n}", gr is not None and gr["step"] == n)
+            text_check(snap(f"step{n}", "visible"))
+        count = max(count, new_count)
+    for fname in sorted(undrawn):
+        check(f"text field {fname} draws", False,
+              "setting it changed nothing on screen at any step: its text isn't drawing "
+              "(a font the engine can't load? a broken bind?) or it is hidden in every step")
+    if strings and not undrawn and not a.no_text_check:
+        check("every string field draws", True, ", ".join(strings))
 
     # 7. the Out: the last CONTINUE, or the Out trigger
     time.sleep(LOCKOUT_S)
@@ -302,7 +435,12 @@ def main():
     check("Out trigger plays the Out" if a.out_trigger else "last CONTINUE is the Out",
           gr is not None and gr["state"] == "cued")
     time.sleep(a.settle + 0.5)
-    snap("out", "blank")
+    if others:
+        outpng = snap("out", None)
+        check("out leaves only the other layers", same_as_base(outpng) or outpng is None,
+              "" if same_as_base(outpng) else "differs from the others-only snapshot (a looping graphic below? compare the PNGs)")
+    else:
+        snap("out", "blank")
 
     # 8. second In matches the first
     gr = take_in()
@@ -316,10 +454,17 @@ def main():
 
     # 9. out, unload, performance
     time.sleep(LOCKOUT_S)
-    take_out() if a.out_trigger else command("/graphic/out")
+    take_out() if a.out_trigger else command(G + "/out")
     time.sleep(a.settle)
     if not a.keep:
-        command("/graphic/unload")
+        command(G + "/unload")
+    for f, layer in others:
+        command(f"/layers/{layer}/graphic/out")
+    if others:
+        time.sleep(a.settle)
+        if not a.keep:
+            for f, layer in others:
+                command(f"/layers/{layer}/graphic/unload")
     if restore_mm:
         call(api, "PATCH", "/memory-map", restore_mm)
     st, perf = call(api, "GET", "/performance")

@@ -77,13 +77,16 @@ Single-field cases can't show two fields running into each other, so every text 
 
 The combinations are written into `test_plan.json` (`combos`) so they can be edited or extended.
 
-To check a combination, the script renders it, then renders it again once per field with that field blanked; the difference is that field's own pixels. Each field is then checked for overrun and title safe, and every pair of fields is checked for touching. Combinations run at every step where text shows.
+**How text is isolated.** To find one field's pixels, the script renders the same values again in a copy of the project where that field's text is painted fully transparent. The text still lays out, so a panel that hugs it (a layout) keeps its size, and the difference is exactly that field's glyphs. Blanking the field instead would shrink a hugging panel, and the panel's change would read as overrun. A second copy with *all* text transparent shows what the graphic itself covers for those values. It's used for "onto nothing", and to find the other texts where they actually sit in that layout for collisions.
+
+To check a combination, the script renders it, then isolates each field's pixels this way. Each field is then checked for overrun and title safe, and every pair of fields is checked for touching. Combinations run at every step where text shows.
 
 ### Pass and fail rules for text
 
 | Check | Result |
 |---|---|
-| Text draws outside its text box (fixed-size boxes, outlined in cyan on the sheet) | **FAIL**: overrun |
+| Text draws outside its text box (fixed-size boxes, outlined in cyan on the sheet) by more than `overrun.overhangPx` (16), or onto nothing | **FAIL**: overrun |
+| A glyph pokes just past its box but lands on the graphic (an italic `j`'s tail, a swash) | **WARN**: overhang |
 | Text without a fixed box lands where the graphic has nothing behind it | **FAIL**: overrun |
 | Text runs into another field's text | **FAIL**: collision |
 | Text goes outside title safe (90% of frame) | **FAIL** |
@@ -92,6 +95,9 @@ To check a combination, the script renders it, then renders it again once per fi
 | A non-empty value draws nothing | **FAIL** |
 | Text fits but shrinks below 50% of its default size | **WARN**: check legibility |
 | Colour, enum, boolean or trigger makes no visible change | **WARN** |
+| A colour test value too close to the default to see (black on a near-black default) | INFO |
+| A field (often a shared package global) that nothing in this graphic binds | INFO: not used, cases skipped |
+| A panel that hugs its text leaves more space on one side than the other (more than `overrun.paddingTolerancePx`, 3) | **WARN**: padding |
 
 Overrun is measured in a copy of the project with clipping and text truncation switched off. Text that a mask or a clipped box would hide still counts as overrun. On the sheet, the hidden part is tinted red over the real frame.
 
@@ -129,7 +135,7 @@ The CLI's captures may look correct for all three, so engine-mode snapshots are 
 | A frame's CPU or GPU time over the frame budget, nothing skipped | **WARN**: the engine absorbed it, but there's no headroom |
 | Average CPU or GPU time over 50% of the budget | **WARN**: little room for anything else |
 
-The thresholds are `performance.warnPct` and `failPct` in the plan. Figures depend on the engine build and the machine. **Sign off on a Release build of the engine.** A Debug build's CPU times are several times higher, so a WARN there may disappear in Release. The GPU is named on the sheet.
+The thresholds are `performance.warnPct` and `failPct` in the plan. Figures depend on the engine build and the machine. **Sign off on a release engine** (a downloaded release, not a developer's Debug build). A Debug build's CPU times are several times higher, so a WARN there may disappear in a release. The GPU is named on the sheet.
 
 **CLI mode.** `rive --bench=300` with default data and with all-very-long data gives headless render times on this machine (INFO, indicative only). It is the quick check while building; the engine numbers are the ones that count.
 
@@ -150,6 +156,8 @@ The first run writes `build/graphic_test/test_plan.json`. To tune it, copy it ne
 - `fields[].box: [x, y, w, h]`: the area a field's text must stay in, in output pixels. Use it when text has no fixed box but must stay inside a smaller panel than the whole graphic.
 - `timing`: `inMidFrames` and `outMidFrames` default to half the `In`/`Out` animation, `settle` to 2 s.
 - `overrun.shrinkWarn`: the legibility threshold (0.5).
+- `overrun.overhangPx`: how far a glyph may poke out of its box onto the graphic and still be only a WARN (16).
+- `overrun.paddingTolerancePx`: the allowed difference between left and right padding of a text-hugging panel (3). The padding check measures the panel edge and the ink at the middle of the text, at the default value, and runs only where the panel's width follows the text.
 
 A WARN for a country code shrunk to 8% by a 60-character test string is expected. Either limit that field in the plan or accept it. An overrun never passes.
 

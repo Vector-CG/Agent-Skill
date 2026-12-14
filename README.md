@@ -1,6 +1,6 @@
 # VECTOR CG Skill
 
-An agent skill for building broadcast graphics for the **VECTOR CG** engine ([Rive-CG](https://git.f-40.com/Rive-CG)) as Rive files. Claude writes each graphic in RML, Rive's XML markup, and compiles it with the Rive CLI, so no Rive editor is needed. It then tests the graphic headlessly and plays it through a running test engine.
+An agent skill for building broadcast graphics for the **VECTOR CG** engine as Rive files. Claude writes each graphic in RML, Rive's XML markup, and compiles it with the Rive CLI, so no Rive editor is needed. It then tests the graphic headlessly and plays it through a running test engine.
 
 You can ask Claude to make or change a lower third, bug, ticker, scoreboard or topic bar. You can also ask it to convert a design into a contract graphic or to check an existing `.riv` against the engine.
 
@@ -13,6 +13,9 @@ skills/vector-cg-rive/
     setup.md                     installing the Rive CLI, signing in, workspaces, finding Rive docs
     contract-rules.md            rules that build clean but break the contract, render or engine
     rml-contract-recipes.md      RML for each renderer-contract construct
+    layout-recipes.md            panels fitted to text, wrapping, caps, slanted ends, fitted images, windows
+    data-recipes.md              converters, formulas, registers, components, lists
+    packages.md                  several graphics together: brand globals, screen plan, layers
     testing.md                   CLI rehearsal, test plan and engine check, step by step
     test-plan.md                 what the graphics test plan checks, and its pass/fail rules
     memory-map-graphics.md       graphics fed from the memory map, In/Out on triggers
@@ -27,6 +30,7 @@ skills/vector-cg-rive/
     engine_check.py              steps a .riv through a test engine and saves snapshots
   templates/
     lower_third/                 starting project: Main artboard, Hidden/In/Out, Steps, Default instance
+  examples/                      one minimal project per layout or data technique, on plain grey shapes
 .mcp.json                        MCP servers for a local engine (port 8080) and the Rive editor (port 9791)
 ```
 
@@ -34,9 +38,9 @@ skills/vector-cg-rive/
 
 - **Rive CLI** (`rive`, installed in `~/.rive/bin`), signed in with `rive login`. A signed-out CLI can verify and screenshot, but it can't write a `.riv`. Use a workspace on the Cadet plan or above: lower plans watermark the file, and a watermarked file must never go to air. See [Installing the Rive CLI](#installing-the-rive-cli).
 - **Python 3** for the scripts. **Pillow** is needed for the contact sheets.
-- **A VECTOR CG test engine** (`VectorCG.exe`) for the engine stage. Its REST API is at `http://127.0.0.1:8080/api` and its MCP server at `/mcp`.
+- **A VECTOR CG test engine** (`VectorCG.exe`, a release download is all you need) for the engine stage. Its REST API is at `http://127.0.0.1:8080/api` and its MCP server at `/mcp`.
 - **Rive's docs:** the CLI has its own reference (`rive docs <topic>`, `rive docs --search <text>`). For the rest of rive.app's docs, the skill has Claude use the site's agent search API instead of crawling pages: `GET https://rive.app/docs/.well-known/search?q=<query>` returns ranked results as Markdown.
-- The engine's docs in the Rive-CG repo (`docs/RENDERER_CONTRACT.md`, `RIVE_GRAPHICS_GUIDE.md` and `CONTROL_API.md`). These are the authority, and the skill points to them.
+- The engine's docs, in the `docs/` folder next to `VectorCG.exe` in the engine release (`RENDERER_CONTRACT.md`, `RIVE_GRAPHICS_GUIDE.md` and `CONTROL_API.md`). These are the authority, and the skill points to them.
 
 ## Installing the Rive CLI
 

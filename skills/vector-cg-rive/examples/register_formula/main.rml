@@ -1,0 +1,147 @@
+<Rive version="1" kind="fragment">
+    <!-- REGISTER + FORMULA: maths on text fields, and a look that follows the data as a bound opacity.
+         - Two string fields, home and away. DataConverterToNumber parses a string: "12" gives 12;
+           "", "-", "abc" and negative numbers ("-3") give 0, with no error.
+         - A formula can read another property with a token (FormulaTokenValue holding a
+           DataBindContext, key 777), but only a NUMBER property. So each string first goes into a
+           hidden "register": a 0-opacity absolute LayoutComponent whose width (key 7) is bound from
+           the field through ToNumber, and whose laid-out width (computedWidth, key 810) is
+           reverse-bound (direction="true") into a hidden number (_home, _away).
+           A register can't hold a negative number (width clamps at 0): offset it (+1000) if you need one.
+         - Each lead bar's opacity (key 18) is bound from its own score through a converter group:
+           ToNumber, then min(1, max(0, input - other)). 1 when that side leads, 0 otherwise, so a
+           tie lights neither. Numbers, not text: 9 vs 10 is right.
+         - A boolean or enum into a formula gives 0: put ToNumber first (an enum gives its index).
+         - Formulas use normal precedence (input + 3 * 4 is input + 12). A function token opens its
+           own bracket: write min, args, then one ParenthesisClose.
+         - Don't also key the same opacity in an animation, or the two fight.
+         Try: rive . --data=home=9 --data=away=10 (away lights); --data=home=10 --data=away=10 (neither). -->
+    <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyString name="home" id="1:12"/>
+        <ViewModelPropertyString name="away" id="1:13"/>
+        <ViewModelPropertyNumber name="_home" id="1:14"/>
+        <ViewModelPropertyNumber name="_away" id="1:15"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceString propertyValue="2" viewModelPropertyId="1:12"/>
+            <ViewModelInstanceString propertyValue="1" viewModelPropertyId="1:13"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:14"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:15"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <DataConverterToNumber name="To Number" id="1:50"/>
+    <!-- min(1, max(0, input - _away)) -->
+    <DataConverterFormula name="Beats Away" id="1:51">
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenFunction functionType="max"/>
+        <FormulaTokenValue operationValue="0"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- min(1, max(0, input - _home)) -->
+    <DataConverterFormula name="Beats Home" id="1:52">
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenFunction functionType="max"/>
+        <FormulaTokenValue operationValue="0"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <DataConverterGroup name="Home Leads" id="1:53">
+        <DataConverterGroupItem converterId="1:50"/>
+        <DataConverterGroupItem converterId="1:51"/>
+    </DataConverterGroup>
+    <DataConverterGroup name="Away Leads" id="1:54">
+        <DataConverterGroupItem converterId="1:50"/>
+        <DataConverterGroupItem converterId="1:52"/>
+    </DataConverterGroup>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <!-- Registers (hidden): field -> ToNumber -> width; laid-out width -> hidden number. -->
+        <LayoutComponent width="0" height="1" opacity="0" styleId="2:2" name="Reg Home" id="2:1">
+            <DataBindContext sourcePathIds="1:1-1:12" propertyKey="7" converterId="1:50"/>
+            <DataBindContext sourcePathIds="1:1-1:14" propertyKey="810" direction="true"/>
+            <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  positionTypeValue="absolute" positionLeft="0" positionLeftUnitsValue="points"
+                                  positionTop="0" positionTopUnitsValue="points" name="Reg Home Style" id="2:2"/>
+        </LayoutComponent>
+        <LayoutComponent width="0" height="1" opacity="0" styleId="2:4" name="Reg Away" id="2:3">
+            <DataBindContext sourcePathIds="1:1-1:13" propertyKey="7" converterId="1:50"/>
+            <DataBindContext sourcePathIds="1:1-1:15" propertyKey="810" direction="true"/>
+            <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  positionTypeValue="absolute" positionLeft="0" positionLeftUnitsValue="points"
+                                  positionTop="0" positionTopUnitsValue="points" name="Reg Away Style" id="2:4"/>
+        </LayoutComponent>
+        <!-- Lead bars: opacity follows the data. -->
+        <LayoutComponent width="400" height="12" styleId="2:21" name="Home Bar" id="2:20">
+            <DataBindContext sourcePathIds="1:1-1:12" propertyKey="18" converterId="1:53"/>
+            <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  positionTypeValue="absolute" positionLeft="480" positionLeftUnitsValue="points"
+                                  positionTop="660" positionTopUnitsValue="points" name="Home Bar Style" id="2:21"/>
+            <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+        </LayoutComponent>
+        <LayoutComponent width="400" height="12" styleId="2:23" name="Away Bar" id="2:22">
+            <DataBindContext sourcePathIds="1:1-1:13" propertyKey="18" converterId="1:54"/>
+            <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  positionTypeValue="absolute" positionLeft="1040" positionLeftUnitsValue="points"
+                                  positionTop="660" positionTopUnitsValue="points" name="Away Bar Style" id="2:23"/>
+            <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+        </LayoutComponent>
+        <!-- Scores: plain boxes with centred text. -->
+        <LayoutComponent width="400" height="200" styleId="2:31" name="Home Box" id="2:30">
+            <LayoutComponentStyle layoutAlignmentType="center" layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  positionTypeValue="absolute" positionLeft="480" positionLeftUnitsValue="points"
+                                  positionTop="440" positionTopUnitsValue="points" name="Home Box Style" id="2:31"/>
+            <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+            <Text alignValue="center" wrapValue="noWrap" name="Home" id="2:32">
+                <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/>
+                <TextStylePaint fontSize="120" fontAssetId="1:90" id="2:33">
+                    <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="700"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:33" text="0">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+        </LayoutComponent>
+        <LayoutComponent width="400" height="200" styleId="2:41" name="Away Box" id="2:40">
+            <LayoutComponentStyle layoutAlignmentType="center" layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  positionTypeValue="absolute" positionLeft="1040" positionLeftUnitsValue="points"
+                                  positionTop="440" positionTopUnitsValue="points" name="Away Box Style" id="2:41"/>
+            <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+            <Text alignValue="center" wrapValue="noWrap" name="Away" id="2:42">
+                <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/>
+                <TextStylePaint fontSize="120" fontAssetId="1:90" id="2:43">
+                    <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="700"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:43" text="0">
+                    <DataBindContext sourcePathIds="1:1-1:13" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+        </LayoutComponent>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+</Rive>

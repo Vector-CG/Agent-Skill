@@ -1,0 +1,49 @@
+<Rive version="1" kind="fragment">
+    <!-- WRAP TO TWO LINES in a fixed-height bar, instead of shrinking to one tiny line.
+         One Text with wrapValue="wrap" overflowValue="fitFontSize", and a participant hug/hug with
+         BOTH maxWidth (the cap) and maxHeight (the bar's text height), in points. It stays on one
+         line while that gives the larger size, then wraps to two, then shrinks.
+         These collapse the box to one word's width (hug measures min-content), so avoid them:
+         wrap with a fixed participant height; with hugUnbounded; with sizingValue="autoHeight";
+         with fitFontSizeResizesBox="false". overflowValue="visible" grows the box taller instead. -->
+    <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyString name="headline" id="1:12"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceString propertyValue="Short headline" viewModelPropertyId="1:12"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <LayoutComponent x="96" y="840" width="1000" height="120" styleId="2:2" name="Bar" id="2:1">
+            <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft"
+                                  layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  paddingLeft="24" paddingRight="24" name="Bar Style" id="2:2"/>
+            <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+            <Text wrapValue="wrap" overflowValue="fitFontSize" verticalAlignValue="middle" name="Headline" id="2:3">
+                <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"
+                                   maxWidth="952" maxWidthUnitsValue="points"
+                                   maxHeight="104" maxHeightUnitsValue="points"/>
+                <TextStylePaint fontSize="56" fontAssetId="1:90" id="2:4">
+                    <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="700"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:4" text="HEADLINE-LITERAL">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+        </LayoutComponent>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+</Rive>

@@ -1,0 +1,145 @@
+<Rive version="1" kind="fragment">
+    <!-- ONE LIST ITEM PER STEP, AND stepCount FROM THE LIST: each CONTINUE shows the next item;
+         adding an item on air adds a step.
+         - The item view model has an index: ViewModelPropertySymbolListIndex
+           symbolTypeValue="itemIndex" (give each instance a ViewModelInstanceSymbolListIndex).
+         - All items sit in one column LayoutComponent. Each item artboard binds, FROM ITS OWN index:
+           its height (key 8) through 1 - min(1, pow(input - step, 2)) times 120, so only the
+           current item takes space; and its content's opacity (key 18) through the same flag.
+           The formula reads step with a key 777 token.
+         - stepCount: a hidden absolute LayoutComponent whose width (key 7) is bound from the list
+           through ListToLength, and whose computedWidth (key 810) is reverse-bound into stepCount.
+           The engine reads stepCount for CONTINUE, so the CONTINUE after the last item plays the Out.
+         Try: rive . --data=step=1 ; rive . --data=step=2 -->
+    <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
+    <ViewModel defaultInstanceId="3:2" name="Point" id="3:1">
+        <ViewModelPropertyString name="text" id="3:10"/>
+        <ViewModelPropertySymbolListIndex symbolTypeValue="itemIndex" name="index" id="3:11"/>
+        <ViewModelInstance exports="true" name="Default" id="3:2">
+            <ViewModelInstanceString propertyValue="POINT" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:11"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Point 1" id="3:3">
+            <ViewModelInstanceString propertyValue="FIRST POINT" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:11"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Point 2" id="3:4">
+            <ViewModelInstanceString propertyValue="SECOND POINT" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:11"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Point 3" id="3:5">
+            <ViewModelInstanceString propertyValue="THIRD POINT" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:11"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyNumber name="stepCount" id="1:12"/>
+        <ViewModelPropertyList name="points" id="1:13"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:12"/>
+            <ViewModelInstanceList viewModelPropertyId="1:13">
+                <ViewModelInstanceListItem viewModelId="3:1" viewModelInstanceId="3:3"/>
+                <ViewModelInstanceListItem viewModelId="3:1" viewModelInstanceId="3:4"/>
+                <ViewModelInstanceListItem viewModelId="3:1" viewModelInstanceId="3:5"/>
+            </ViewModelInstanceList>
+        </ViewModelInstance>
+    </ViewModel>
+    <DataConverterListToLength name="Count" id="1:50"/>
+    <!-- 1 - min(1, pow(input - step, 2)): 1 for the current item, else 0 -->
+    <DataConverterFormula name="Is Current" id="1:51">
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenFunction functionType="pow"/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:11" propertyKey="777"/></FormulaTokenValue>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenValue operationValue="2"/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- (1 - min(1, pow(input - step, 2))) * 120 -->
+    <DataConverterFormula name="Current Height" id="1:52">
+        <FormulaTokenParenthesisOpen/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenFunction functionType="pow"/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:11" propertyKey="777"/></FormulaTokenValue>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenValue operationValue="2"/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenValue operationValue="120"/>
+    </DataConverterFormula>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <LayoutComponent width="1200" height="120" styleId="2:2" name="Column" id="2:1">
+            <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="topLeft"
+                                  layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  positionTypeValue="absolute" positionLeft="96" positionLeftUnitsValue="points"
+                                  positionTop="840" positionTopUnitsValue="points" name="Column Style" id="2:2"/>
+            <ArtboardComponentList name="Points" id="2:3">
+                <DataBindContext sourcePathIds="1:1-1:13" propertyKey="800"/>
+            </ArtboardComponentList>
+        </LayoutComponent>
+        <!-- Step counter (hidden): list length -> width -> stepCount. -->
+        <LayoutComponent width="3" height="1" opacity="0" styleId="2:11" name="Step Counter" id="2:10">
+            <DataBindContext sourcePathIds="1:1-1:13" propertyKey="7" converterId="1:50"/>
+            <DataBindContext sourcePathIds="1:1-1:12" propertyKey="810" direction="true"/>
+            <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  positionTypeValue="absolute" positionLeft="0" positionLeftUnitsValue="points"
+                                  positionTop="0" positionTopUnitsValue="points" name="Step Counter Style" id="2:11"/>
+        </LayoutComponent>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+    <!-- One point: height and opacity from its own index (3:1-3:11). -->
+    <Artboard isComponent="true" defaultStateMachineId="4:50" viewModelId="3:1" x="2100" y="0" width="1200" height="120" styleId="4:2" name="Point" id="4:1">
+        <DataBindContext sourcePathIds="3:1-3:11" propertyKey="8" converterId="1:52"/>
+        <LayoutComponentStyle layoutAlignmentType="centerLeft" layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Point Style" id="4:2"/>
+        <LayoutComponent width="1200" height="120" styleId="4:4" name="Content" id="4:3">
+            <DataBindContext sourcePathIds="3:1-3:11" propertyKey="18" converterId="1:51"/>
+            <LayoutComponentStyle layoutAlignmentType="centerLeft" layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  paddingLeft="32" name="Content Style" id="4:4"/>
+            <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+            <Text wrapValue="noWrap" name="Text" id="4:5">
+                <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/>
+                <TextStylePaint fontSize="52" fontAssetId="1:90" id="4:6">
+                    <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="700"/>
+                </TextStylePaint>
+                <TextValueRun styleId="4:6" text="POINT">
+                    <DataBindContext sourcePathIds="3:1-3:10" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+        </LayoutComponent>
+        <StateMachine name="Point" id="4:50">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="4:52"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="4:60" x="200" id="4:52"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="4:60"/>
+    </Artboard>
+</Rive>

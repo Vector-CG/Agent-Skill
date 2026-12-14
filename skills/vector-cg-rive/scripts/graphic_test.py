@@ -150,6 +150,23 @@ def rml_files(project):
     return out
 
 
+def copy_project(src, dst):
+    """Copy a project into the temp folder. Asset paths that leave the project (a package's shared
+    ../assets/Font.ttf) would break in the copy, so they are made absolute."""
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("build", "shots", ".git"))
+    for fn in rml_files(dst):
+        text = open(fn, encoding="utf-8").read()
+        rel = os.path.dirname(os.path.join(src, os.path.relpath(fn, dst)))
+        def fix(m):
+            p = m.group(2)
+            if os.path.isabs(p) or not p.replace("\\", "/").startswith("../"):
+                return m.group(0)
+            return m.group(1) + os.path.abspath(os.path.join(rel, p)).replace("\\", "/") + '"'
+        new = re.sub(r'(<\w*Asset\b[^>]*?\bfile=")([^"]+)"', fix, text)
+        if new != text:
+            open(fn, "w", encoding="utf-8").write(new)
+
+
 def property_paths(project):
     """property id -> field path as the CLI names it (name, or globals/<VM>/<name>)."""
     paths = {}
@@ -183,7 +200,7 @@ def make_boxmap_project(project, paths, tmp):
     """Copy the project with a coloured rectangle drawn over every fixed-size bound text box.
     Returns (copy dir, [(colour, [field paths], text name, sizing)])."""
     dst = os.path.join(tmp, "boxmap")
-    shutil.copytree(project, dst, ignore=shutil.ignore_patterns("build", "shots", ".git"))
+    copy_project(project, dst)
     boxes = []
     for fn in rml_files(dst):
         text = open(fn, encoding="utf-8").read()
@@ -206,6 +223,8 @@ def make_boxmap_project(project, paths, tmp):
             xf = " ".join(f'{k}="{a[k]}"' for k in ("x", "y", "rotation", "scaleX", "scaleY") if k in a)
             line_start = text.rfind("\n", 0, m.start()) + 1
             indent = text[line_start:m.start()]
+            if indent.strip():  # markup before <Text> on its line (RML needn't be one tag per line)
+                indent = ""
             shape = (f'<Shape {xf} name="__box{len(boxes)}">'
                      f'<Rectangle originX="{a.get("originX", "0")}" originY="{a.get("originY", "0")}" '
                      f'width="{a.get("width", "0")}" height="{h}"/>'
@@ -243,7 +262,7 @@ def make_unclipped_project(project, tmp):
     """Copy the project with clipping removed and text truncation switched off, so text
     that a mask or a clipped text box hides can still be measured."""
     dst = os.path.join(tmp, "unclipped")
-    shutil.copytree(project, dst, ignore=shutil.ignore_patterns("build", "shots", ".git"))
+    copy_project(project, dst)
     for fn in rml_files(dst):
         text = open(fn, encoding="utf-8").read()
         text = re.sub(r"<ClippingShape\b[^>]*/>", "", text)
@@ -251,6 +270,129 @@ def make_unclipped_project(project, tmp):
         text = re.sub(r'overflowValue="(clipped|hidden|ellipsis|1|2|3)"', 'overflowValue="visible"', text)
         open(fn, "w", encoding="utf-8").write(text)
     return dst
+
+
+TEXT_BIND = re.compile(r'<DataBindContext\b[^>]*sourcePathIds="([^"]+)"[^>]*propertyKey="268"')
+
+
+def _clear_paint(m):
+    """A SolidColor or GradientStop made fully transparent; its colour binds are dropped."""
+    a = {k: v for k, v in attrs(m.group(2)).items() if k != "colorValue"}
+    a["colorValue"] = "00000000"
+    return f"<{m.group(1)} " + " ".join(f'{k}="{v}"' for k, v in a.items()) + "/>"
+
+
+def text_relays(project, paths):
+    """field path -> set of reverse-bound targets ("1:1-1:21-6:13") for the flat-field relay
+    pattern: a hidden text run bound forward to the field and reverse-bound into a component's
+    view model. The visible text is then inside the component, bound to the target's last id."""
+    relays = {}
+    for fn in rml_files(project):
+        for run in re.findall(r"<TextValueRun\b.*?</TextValueRun>", open(fn, encoding="utf-8").read(), re.S):
+            fwd, rev = [], []
+            for b in re.finditer(r"<DataBindContext\b([^>]*)/?>", run):
+                a = attrs(b.group(1))
+                if a.get("propertyKey") != "268" or "sourcePathIds" not in a:
+                    continue
+                (rev if a.get("direction") == "true" else fwd).append(a["sourcePathIds"])
+            for f in fwd:
+                p = paths.get(f.split("-")[-1])
+                if p:
+                    relays.setdefault(p, set()).update(rev)
+    return relays
+
+
+def _ghost_texts(text, want):
+    """Paint transparent every <Text> whose text binds satisfy want(list of sourcePathIds)."""
+    paint = re.compile(r"<(SolidColor|GradientStop)\b([^>]*?)(?:/>|>.*?</\1>)", re.S)
+    out, pos = [], 0
+    for m in re.finditer(r"<Text\b([^>]*?)(/?)>", text):
+        if m.group(2) or m.start() < pos:
+            continue
+        end = text.find("</Text>", m.end())
+        body = text[m.end():end]
+        binds = TEXT_BIND.findall(body)
+        if not binds or not want(binds):
+            continue
+        out.append(text[pos:m.end()] + paint.sub(_clear_paint, body))
+        pos = end
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def _clone_component(files, artboard_id, inner_id, major):
+    """Copy component artboard `artboard_id` with fresh ids (major:n), its text bound to
+    inner_id ghosted, into the file that holds it. Returns the copy's id, or None."""
+    for fn, text in files.items():
+        m = re.search(r'<Artboard\b[^>]*\bid="%s".*?</Artboard>' % re.escape(artboard_id), text, re.S)
+        if not m:
+            continue
+        block = m.group(0)
+        ids = set(re.findall(r'\bid="(\d+:\d+)"', block))
+        remap = {old: f"{major}:{n + 1}" for n, old in enumerate(sorted(ids))}
+        def sub_attr(a):
+            if a.group(1) in ("sourcePathIds", "dataBindPathIds"):
+                return a.group(0)
+            v = re.sub(r"\d+:\d+", lambda t: remap.get(t.group(0), t.group(0)), a.group(2))
+            return f'{a.group(1)}="{v}"'
+        copy = re.sub(r'(\w+)="([^"]*)"', sub_attr, block)
+        copy = re.sub(r'(<Artboard\b[^>]*\bname=")([^"]*)"', r'\1\2 ghost"', copy, count=1)
+        copy = _ghost_texts(copy, lambda binds: any(b.split("-")[-1] == inner_id for b in binds))
+        files[fn] = text[:m.end()] + "\n" + copy + text[m.end():]
+        return remap[artboard_id]
+    return None
+
+
+def make_ghost_project(src, name, fields, paths, tmp):
+    """Copy src with the text bound to `fields` (a set of field paths; None = every bound text)
+    painted fully transparent. The text still lays out, so a panel that hugs it keeps its size.
+    Diffing a render against the same render in this copy isolates exactly that text's pixels;
+    blanking the field instead would also shrink a hugging panel and read as overrun.
+    A field relayed into a component placement (text_relays) is followed: that placement is
+    pointed at a copy of the component with the relayed text ghosted, so other placements of
+    the same component keep their text."""
+    dst = os.path.join(tmp, name)
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
+    copy_project(src, dst)
+    files = {fn: open(fn, encoding="utf-8").read() for fn in rml_files(dst)}
+    if fields is None:
+        want = lambda binds: True
+    else:
+        fields = set(fields)
+        want = lambda binds: bool({paths.get(b.split("-")[-1]) for b in binds} & fields)
+    for fn in files:
+        files[fn] = _ghost_texts(files[fn], want)
+    if fields is not None:
+        relays = text_relays(dst, paths)
+        major = 1 + max((int(i.split(":")[0]) for t in files.values()
+                         for i in re.findall(r'\bid="(\d+):\d+"', t)), default=0)
+        for f in fields:
+            for target in relays.get(f, ()):
+                nest, inner = target.rsplit("-", 1)
+                for fn in list(files):
+                    for m in re.finditer(r'<NestedArtboard\b[^>]*>', files[fn]):
+                        a = attrs(m.group(0))
+                        if a.get("dataBindPathIds") != nest or "artboardId" not in a:
+                            continue
+                        new_id = _clone_component(files, a["artboardId"], inner, major)
+                        major += 1
+                        if new_id:
+                            tag = m.group(0).replace(f'artboardId="{a["artboardId"]}"', f'artboardId="{new_id}"')
+                            files[fn] = files[fn].replace(m.group(0), tag, 1)
+                        break
+    for fn, text in files.items():
+        open(fn, "w", encoding="utf-8").write(text)
+    return dst
+
+
+def bound_ids(project):
+    """Every view model property id that something in the RML binds to (text, colour, condition...)."""
+    ids = set()
+    for fn in rml_files(project):
+        for b in re.findall(r'sourcePathIds="([^"]+)"', open(fn, encoding="utf-8").read()):
+            ids.update(b.split("-")[1:])
+    return ids
 
 
 def find_box(img, col, tol=6):
@@ -806,7 +948,7 @@ class EngineRenderer:
         src = os.path.join(self.tmp, f"pub_{tag}")
         if os.path.exists(src):
             shutil.rmtree(src)
-        shutil.copytree(project, src, ignore=shutil.ignore_patterns("build", "shots", ".git"))
+        copy_project(project, src)
         r = subprocess.run([self.cli, src, "--publish"], capture_output=True, text=True,
                            encoding="utf-8", errors="replace")
         rivs = [f for f in os.listdir(os.path.join(src, "build")) if f.endswith(".riv")] \
@@ -1104,6 +1246,7 @@ def run(project, cli, out, frames, tmp, plan_path, args):
     bm_project, bm = make_boxmap_project(project, paths, tmp)
     boxes = {}  # field -> list of rects (inclusive)
     notes = {}
+    unseen = {}  # field -> names of its fixed-box texts that never showed
     if bm:
         cmds = [*tr_in(plan), f"advance {settle}"]
         for k in range(steps):
@@ -1125,7 +1268,12 @@ def run(project, cli, out, frames, tmp, plan_path, args):
                         r[1], r[3] = 0, size[1] - 1  # width is fixed, height grows
                     boxes.setdefault(fld, []).append(r)
                 else:
-                    notes[fld] = f"box of text '{tname}' never visible"
+                    unseen.setdefault(fld, []).append(tname)
+        # a field drawn by several texts (a bound-opacity look keeps a hidden copy) is fine as
+        # long as one of them shows; warn only when none of its fixed boxes is ever visible
+        for fld, names in unseen.items():
+            if fld not in boxes:
+                notes[fld] = "box of text " + ", ".join(f"'{n}'" for n in names) + " never visible"
     for f in plan["fields"]:
         if f.get("box"):
             x, y, w, h = f["box"]
@@ -1159,6 +1307,7 @@ def run(project, cli, out, frames, tmp, plan_path, args):
         print(f"Rendering in {rend.label}; this takes a few minutes", flush=True)
     textlike = [f for f in plan["fields"] if f["type"] in ("string", "number")]
     ftype = {f["path"]: f["type"] for f in plan["fields"]}
+    ti = {f["path"]: i for i, f in enumerate(textlike)}
 
     def spec(path, value, k, shot, fire=None):
         return {"shot": shot, "set": [] if fire else [(path, value, ftype[path])], "step": k, "fire": fire}
@@ -1173,10 +1322,11 @@ def run(project, cli, out, frames, tmp, plan_path, args):
     clir.cases(project, base_specs + probe_specs, "baselines")
 
     # 3. which steps each text-like field shows at
-    visible = {}
+    visible, hidden = {}, set()
     for i, f in enumerate(textlike):
         ks = [k for k in range(steps) if count(diffmask(load(F(f"b{i}_s{k}")), load(F(f"p{i}_s{k}")))) > 0]
         if not ks:
+            hidden.add(f["path"])
             notes[f["path"]] = (notes.get(f["path"], "") + "; " if f["path"] in notes else "") + "no visible change at any step"
         visible[f["path"]] = ks or [0]
 
@@ -1184,15 +1334,25 @@ def run(project, cli, out, frames, tmp, plan_path, args):
     #    text cases once more in a copy without clipping, to measure overrun
     unclipped = make_unclipped_project(project, tmp)
     U = lambda name: os.path.join(tmp, name + ".png").replace("\\", "/")
+    # Text is isolated by rendering the same values with that text painted transparent (it
+    # still lays out), not by blanking the field: a blank field shrinks a panel that hugs it.
+    #   ghost_u[i]: unclipped, field i's text transparent -> diff with the unclipped render = its glyphs
+    #   ghost_all:  as it airs (clipped), all bound text transparent -> what the graphic itself covers
+    ghost_u = {i: make_ghost_project(unclipped, f"ghost_u{i}", {f["path"]}, paths, tmp)
+               for i, f in enumerate(textlike)}
+    ghost_all = make_ghost_project(project, "ghost_all", None, paths, tmp)
+    ghost_uall = make_ghost_project(unclipped, "ghost_uall", None, paths, tmp)  # unclipped, no text seen
     if rend is not clir:
         rend.transport(project, F, steps)
         rend.cases(project, base_specs, "orig_baselines")
-    ubase = []
-    for i, f in enumerate(textlike):
-        base = "" if f["type"] == "string" else 1
-        for k in range(steps):
-            ubase.append(spec(f["path"], base, k, U(f"ub{i}_s{k}")))
-    jobs, case_specs, ucase = [], [], []
+    gspecs = {i: [] for i in ghost_u}  # specs to render in each ghost_u copy
+    aspecs, ucase, uaspecs = [], [], []
+    for k in range(steps):  # every text at its default value: unclipped, and each one transparent
+        ucase.append({"shot": U(f"udef_s{k}"), "set": [], "step": k, "fire": None})
+        aspecs.append({"shot": U(f"adef_s{k}"), "set": [], "step": k, "fire": None})
+        for i in ghost_u:
+            gspecs[i].append({"shot": U(f"gdef{i}_s{k}"), "set": [], "step": k, "fire": None})
+    jobs, case_specs = [], []
     for fi, f in enumerate(plan["fields"]):
         for ci, c in enumerate(f["cases"]):
             for k in visible.get(f["path"], [0]):
@@ -1202,27 +1362,31 @@ def run(project, cli, out, frames, tmp, plan_path, args):
                 else:
                     case_specs.append(spec(f["path"], c["value"], k, shot))
                 if f["type"] in ("string", "number"):
-                    ucase.append(spec(f["path"], c["value"], k, U(f"uf{fi}_c{c['name']}_s{k}".replace(" ", "_"))))
+                    tag = f"{fi}_c{c['name']}_s{k}".replace(" ", "_")
+                    ucase.append(spec(f["path"], c["value"], k, U(f"uf{tag}")))
+                    gspecs[ti[f["path"]]].append(spec(f["path"], c["value"], k, U(f"gf{tag}")))
+                    aspecs.append(spec(f["path"], c["value"], k, U(f"af{tag}")))
+                    uaspecs.append(spec(f["path"], c["value"], k, U(f"ga{tag}")))
                 jobs.append((fi, f, c, k, shot))
-    # all text together: each combination once as it airs, then (without clipping) once more
-    # per field with that field blanked, which isolates each field's pixels
-    blank_value = lambda f: "" if f["type"] == "string" else 1
+    # all text together: each combination once as it airs, then (without clipping) once more in
+    # each field's transparent copy, which isolates each field's pixels
     combo_steps = sorted({k for f in textlike for k in visible.get(f["path"], [0])})
-    for k in combo_steps:
-        case_specs.append({"shot": F(f"allblank_s{k}"), "step": k, "fire": None,
-                           "set": [(f["path"], blank_value(f), f["type"]) for f in textlike]})
     for ci, cb in enumerate(plan["combos"]):
         vals = [(p_, v, ftype[p_]) for p_, v in cb["values"].items() if p_ in ftype]
         for k in combo_steps:
             case_specs.append({"shot": F(f"combo{ci}_s{k}"), "set": vals, "step": k, "fire": None})
             ucase.append({"shot": U(f"ucombo{ci}_s{k}"), "set": vals, "step": k, "fire": None})
+            aspecs.append({"shot": U(f"acombo{ci}_s{k}"), "set": vals, "step": k, "fire": None})
             for i, f in enumerate(textlike):
                 if k in visible.get(f["path"], [0]) and f["path"] in cb["values"]:
-                    minus = [(p_, blank_value(f) if p_ == f["path"] else v, typ) for p_, v, typ in vals]
-                    ucase.append({"shot": U(f"ucombo{ci}_s{k}_m{i}"), "set": minus, "step": k, "fire": None})
+                    gspecs[i].append({"shot": U(f"gcombo{ci}_s{k}_m{i}"), "set": vals, "step": k, "fire": None})
     try:
         rend.cases(project, case_specs, "orig_cases")
-        rend.cases(unclipped, ubase + ucase, "unclipped")
+        rend.cases(unclipped, ucase, "unclipped")
+        rend.cases(ghost_all, aspecs, "ghost_all")
+        rend.cases(ghost_uall, uaspecs, "ghost_uall")
+        for i, gp in ghost_u.items():
+            rend.cases(gp, gspecs[i], f"ghost_u{i}")
         if rend is clir:
             perf_rows = cli_performance(cli, project, plan, ftype)
         else:
@@ -1232,6 +1396,15 @@ def run(project, cli, out, frames, tmp, plan_path, args):
             rend.close()
 
     results = []
+    used = bound_ids(project)
+    unbound = {p_ for pid, p_ in paths.items() if pid not in used}
+
+    def near_colour(a, b, thr=24):
+        try:
+            ca, cb_ = (int(str(v).lstrip("#")[-6:], 16) for v in (a, b))
+        except (TypeError, ValueError):
+            return False
+        return all(abs((ca >> sh & 255) - (cb_ >> sh & 255)) <= thr for sh in (0, 8, 16))
 
     def res(section, label, frame, status, note="", value=None, **kw):
         r = dict(section=section, label=label, frame=frame, status=status, note=note, value=value)
@@ -1304,12 +1477,27 @@ def run(project, cli, out, frames, tmp, plan_path, args):
 
     def own(j, k):
         if (j, k) not in own_px:
-            own_px[(j, k)] = diffmask(load(F(f"t_step{k}")), load(F(f"b{j}_s{k}")))
+            own_px[(j, k)] = diffmask(load(U(f"udef_s{k}")), load(U(f"gdef{j}_s{k}")))
         return own_px[(j, k)]
 
-    ti = {f["path"]: i for i, f in enumerate(textlike)}
     safe = plan["safeArea"]
     tol, minpx = ov["tolerancePx"], ov["minPixels"]
+    overhang = ov.get("overhangPx", 16)
+
+    def box_overrun(m, fbox, gmask):
+        """Text pixels outside the field's box. ("fail", mask) if any is more than `overhang` px
+        out or lands on nothing; ("warn", mask) for a small overhang on the graphic (an italic j's
+        tail, a swash); (None, None) when it stays inside."""
+        out = m
+        for b in fbox:
+            out = cut(out, [b[0] - tol, b[1] - tol, b[2] + tol, b[3] + tol])
+        if count(out) < minpx:
+            return None, None
+        far = out
+        for b in fbox:
+            far = cut(far, [b[0] - overhang, b[1] - overhang, b[2] + overhang, b[3] + overhang])
+        off = ImageChops.darker(out, ImageChops.invert(gmask))
+        return ("fail" if count(far) >= minpx or count(off) >= minpx else "warn"), out
     default_h = {}
 
     def glyph_issues(path, value):
@@ -1329,10 +1517,10 @@ def run(project, cli, out, frames, tmp, plan_path, args):
                 res(CS, label, shot, "FAIL", rend.errors[shot], value)
                 continue
             uc = load(U(f"ucombo{ci}_s{k}"))
-            gbase = graphic_mask(load(F(f"allblank_s{k}")))
+            gbase = graphic_mask(load(U(f"acombo{ci}_s{k}")))  # the graphic with these values, text unseen
             masks = {}
             for i in range(len(textlike)):
-                mp = U(f"ucombo{ci}_s{k}_m{i}")
+                mp = U(f"gcombo{ci}_s{k}_m{i}")
                 if os.path.exists(mp):
                     masks[i] = diffmask(uc, load(mp))
             problems, warns, red = [], [], []
@@ -1340,12 +1528,12 @@ def run(project, cli, out, frames, tmp, plan_path, args):
                 pth = textlike[i]["path"]
                 fbox = boxes.get(pth, [])
                 if fbox:
-                    o = m
-                    for b in fbox:
-                        o = cut(o, [b[0] - tol, b[1] - tol, b[2] + tol, b[3] + tol])
-                    if count(o) >= minpx:
+                    kind, o = box_overrun(m, fbox, gbase)
+                    if kind == "fail":
                         problems.append(f"{pth} overruns its text box")
                         red.append(o)
+                    elif kind == "warn":
+                        warns.append(f"{pth}: a glyph overhangs its text box onto the graphic")
                 else:
                     o = ImageChops.darker(m, ImageChops.invert(gbase))
                     if count(o) >= minpx:
@@ -1374,7 +1562,7 @@ def run(project, cli, out, frames, tmp, plan_path, args):
             for m in red:
                 mask = m if mask is None else ImageChops.lighter(mask, m)
             status = "FAIL" if problems else ("WARN" if warns else "PASS")
-            note = "; ".join(problems or warns) or "no overrun or collision"
+            note = "; ".join(problems + warns) or "no overrun or collision"
             res(CS, label, shot, status, note, value, boxes=every_box, overrun_mask=mask)
     for fi, f, c, k, shot in jobs:
         section = f"{f['path']} ({f['type']})"
@@ -1385,35 +1573,46 @@ def run(project, cli, out, frames, tmp, plan_path, args):
         fbox = boxes.get(f["path"], [])
         if f["type"] in ("string", "number"):
             i = ti[f["path"]]
-            base = load(F(f"b{i}_s{k}"))
-            dm = diffmask(load(U(f"uf{fi}_c{c['name']}_s{k}".replace(" ", "_"))), load(U(f"ub{i}_s{k}")))
+            tag = f"{fi}_c{c['name']}_s{k}".replace(" ", "_")
+            dm = diffmask(load(U(f"uf{tag}")), load(U(f"gf{tag}")))  # this text's glyphs only
+            gmask = graphic_mask(load(U(f"af{tag}")))  # the graphic as laid out for this value
             n = count(dm)
-            outside = dm
-            for b in fbox:
-                outside = cut(outside, [b[0] - tol, b[1] - tol, b[2] + tol, b[3] + tol])
-            on_nothing = ImageChops.darker(dm, ImageChops.invert(graphic_mask(base)))
+            on_nothing = ImageChops.darker(dm, ImageChops.invert(gmask))
             for b in fbox:
                 on_nothing = cut(on_nothing, [b[0] - tol, b[1] - tol, b[2] + tol, b[3] + tol])
             unsafe = cut(dm, safe)
-            problems, mask = [], None
-            if fbox and count(outside) >= minpx:
+            problems, warns, mask = [], [], None
+            kind, outside = box_overrun(dm, fbox, gmask) if fbox else (None, None)
+            if kind:
                 bb = outside.getbbox()
-                problems.append(f"overruns its text box ({count(outside)} px, x {bb[0]}–{bb[2]})")
+                if kind == "fail":
+                    problems.append(f"overruns its text box ({count(outside)} px, x {bb[0]}–{bb[2]})")
+                else:
+                    warns.append(f"a glyph overhangs its text box onto the graphic ({count(outside)} px, "
+                                 f"x {bb[0]}–{bb[2]}): an italic or a descender's curl is usually fine")
                 mask = outside
             if not fbox and count(on_nothing) >= minpx:
                 problems.append(f"overruns the graphic onto nothing ({count(on_nothing)} px)")
                 mask = on_nothing
-            for j, g in enumerate(textlike):
-                if j == i or k not in visible.get(g["path"], [0]):
-                    continue
-                hit = ImageChops.darker(dm, own(j, k))
-                if count(hit) >= minpx:
-                    problems.append(f"runs into {g['path']} ({count(hit)} px)")
-                    mask = hit if mask is None else ImageChops.lighter(mask, hit)
+            # the other texts where they are in THIS layout (a hugging layout moves them as this
+            # text grows): every bound text's pixels for these values, minus this text's own
+            others = ImageChops.darker(diffmask(load(U(f"uf{tag}")), load(U(f"ga{tag}"))), ImageChops.invert(dm))
+            hit = ImageChops.darker(grow(dm), others)
+            if count(hit) >= minpx:
+                hb = hit.getbbox()
+                gap = {}  # name the field whose default text sits nearest the collision
+                for j, g in enumerate(textlike):
+                    ob = own(j, k).getbbox() if j != i and k in visible.get(g["path"], [0]) else None
+                    if ob:
+                        gap[g["path"]] = max(ob[0] - hb[2], hb[0] - ob[2], 0) + max(ob[1] - hb[3], hb[1] - ob[3], 0)
+                names = [p_ for p_, d in gap.items() if d <= min(gap.values()) + 4] if gap else []
+                problems.append(f"runs into {', '.join(names) or 'other text'} ({count(hit)} px)")
+                mask = hit if mask is None else ImageChops.lighter(mask, hit)
             if count(unsafe) >= minpx:
                 problems.append("outside title safe")
                 mask = unsafe if mask is None else ImageChops.lighter(mask, unsafe)
-            status, note = ("FAIL", "; ".join(problems)) if problems else ("PASS", "fits")
+            status, note = (("FAIL", "; ".join(problems + warns)) if problems else
+                            ("WARN", "; ".join(warns)) if warns else ("PASS", "fits"))
             bad = sorted({ch for ch in str(c["value"]) if ch in bad_chars.get(f["path"], {})})
             core = [ch for ch in bad if ch in ENGLISH]
             other = [ch for ch in bad if ch not in ENGLISH]
@@ -1427,11 +1626,15 @@ def run(project, cli, out, frames, tmp, plan_path, args):
             elif other:
                 note += "; font can't draw " + " ".join(other) + " (outside standard English)"
             if not problems and f["type"] == "string" and c["value"] != "" and n == 0:
-                status, note = "FAIL", "nothing drawn (missing glyphs or a broken bind?)"
+                if f["path"] in hidden:  # hidden in the default state, e.g. a box another field turns off
+                    status, note = "WARN", ("nothing drawn, and the field shows nothing in the default state either "
+                                            "(hidden until another field turns it on?): check it by eye with that field set")
+                else:
+                    status, note = "FAIL", "nothing drawn (missing glyphs or a broken bind?)"
             if status == "PASS" and f["type"] == "string" and c["name"] in SHRINK_CASES:
                 key = (f["path"], k)
                 if key not in default_h:
-                    db = diffmask(step_img, base).getbbox()
+                    db = diffmask(load(U(f"udef_s{k}")), load(U(f"gdef{i}_s{k}"))).getbbox()
                     default_h[key] = (db[3] - db[1]) if db else 0
                 bb = dm.getbbox()
                 if bb and default_h[key]:
@@ -1449,13 +1652,67 @@ def run(project, cli, out, frames, tmp, plan_path, args):
             if shot in rend.errors:
                 res(section, label, shot, "FAIL", rend.errors[shot], value)
                 continue
+            if f["path"] in unbound:
+                res(section, label, shot, "INFO", "not used by this graphic (nothing binds it)", value)
+                continue
             changed = count(diffmask(img, step_img))
-            same_as_default = fmt(c["value"]).upper() == fmt(f.get("default")).upper()
-            if changed == 0 and not same_as_default:
+            same_as_default = fmt(c["value"]).upper().lstrip("#") == fmt(f.get("default")).upper().lstrip("#")
+            near = f["type"] == "color" and not same_as_default and near_colour(c["value"], f.get("default"))
+            if changed == 0 and near:  # e.g. black against a near-black default: below the diff threshold
+                res(section, label, shot, "INFO", "too close to the default to see a change", value)
+            elif changed == 0 and not same_as_default:
                 res(section, label, shot, "WARN", "no visible change from the default", value)
             else:
                 res(section, label, shot, "INFO", f"{changed / (size[0] * size[1]) * 100:.1f}% of pixels change"
                     if changed else "same as default", value)
+    # text padding: a panel that hugs its text should leave equal space either side
+    PD = "Text padding"
+    pad_tol = ov.get("paddingTolerancePx", 3)
+    for i, f in enumerate(textlike):
+        k = visible.get(f["path"], [0])[0]
+        fi = next(n_ for n_, g in enumerate(plan["fields"]) if g["path"] == f["path"])
+        short = next((c["name"] for c in f["cases"] if c["name"] == "very short"), None)
+        ink_m = diffmask(load(U(f"udef_s{k}")), load(U(f"gdef{i}_s{k}")))
+        bb = ink_m.getbbox()
+        if not bb or not short:
+            continue
+        panel = load(U(f"adef_s{k}"))
+        y0, y1 = bb[1] + (bb[3] - bb[1]) // 3, bb[3] - (bb[3] - bb[1]) // 3  # the middle third of the text
+        band = ink_m.crop((0, y0, panel.size[0], y1 + 1)).getbbox()
+        if not band:
+            continue
+        ink_l, ink_r = band[0], band[2] - 1
+
+        def run_edges(img, x_in, y):
+            """Left and right edge of the run of the panel colour through (x_in, y)."""
+            px, w = img.load(), img.size[0]
+            ref = px[x_in, y]
+            same = lambda x: all(abs(a_ - b_) <= 24 for a_, b_ in zip(px[x, y][:3], ref[:3]))
+            l_, r_ = x_in, x_in
+            while l_ > 0 and same(l_ - 1):
+                l_ -= 1
+            while r_ < w - 1 and same(r_ + 1):
+                r_ += 1
+            return l_, r_
+
+        ym = (y0 + y1) // 2
+        if graphic_mask(panel).getpixel(((ink_l + ink_r) // 2, ym)) == 0:
+            continue  # the text isn't on a panel
+        pl, pr = run_edges(panel, (ink_l + ink_r) // 2, ym)
+        tag = f"{fi}_c{short}_s{k}".replace(" ", "_")
+        if not os.path.exists(U(f"af{tag}")):
+            continue
+        sl, sr = run_edges(load(U(f"af{tag}")), (ink_l + ink_r) // 2, ym)
+        if abs((pr - pl) - (sr - sl)) <= 2:
+            continue  # the panel doesn't follow the text: padding is the design's, not a fit
+        left, right = ink_l - pl, pr - ink_r
+        ok = abs(left - right) <= pad_tol
+        res(PD, f["path"], None, "PASS" if ok else "WARN",
+            f"left {left} px, right {right} px at the default value" + ("" if ok else
+            f": a panel that hugs its text should leave equal space (within {pad_tol} px). An italic leans "
+            "right, so move a px or two of padding from left to right; with fitFontSize give the text "
+            "alignValue=\"center\" so the slack doesn't collect on one side"))
+
     for p, n in notes.items():
         for r in results:
             if r["section"].startswith(p + " ("):

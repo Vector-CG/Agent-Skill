@@ -46,7 +46,7 @@ Published with `rive <dir> --publish`, signed in and counted against the paid "C
 
 ## Also found
 
-- `graphics/test/lower_third_name.riv` in the engine repo covers the whole frame while cued (`engine_check.py`: cued and out 100% alpha). Its `Main` artboard still has the design draft's backdrop photo, and `describe` and LOAD report no warning about it.
+- `graphics/test/lower_third_name.riv` in the engine's graphics folder covers the whole frame while cued (`engine_check.py`: cued and out 100% alpha). Its `Main` artboard still has the design draft's backdrop photo, and `describe` and LOAD report no warning about it.
 - `engine_check.py` passes `graphics/test/videobox.riv`. Its second In differs by pixels because the graphic loops, which is why the script compares coverage rather than bytes.
 
 ## Second test: RAF score bug from a design image (`tests/raf_scorebug`)
@@ -169,13 +169,33 @@ The RAF score bug (`tests/raf_scorebug/`) was converted so the memory map drives
 
 ## Tenth test: image fields (flags on the score bug)
 
-The RAF score bug's flags are image fields `leftFlag` / `rightFlag` on the graphic's own view model (`ScoreBug`), not on the global `Bout`: the memory map writes only string, number, boolean, colour, enum and trigger properties, so an image can't be a global set from the memory map.
+The RAF score bug's flags are image fields `leftFlag` / `rightFlag` on the graphic's own view model (`ScoreBug`), not on the global `Bout`. At the time (12/11) the engine's memory map didn't write images. **Update 12/14:** contract 1.9 does: an image property of a global is set with `PATCH /api/memory-map {"<VM>/<prop>": {"image": ...}}`, verified on the Sports Talk package.
 
 - **Build:** each flag is an `ImageAsset` embedded as the default (432×216, cover-cropped like Viz). It is drawn by an `Image` with `assetId` set to that default and `<DataBindContext sourcePathIds="1:1-1:13" propertyKey="206"/>`. The `Default` instance holds `ViewModelInstanceAssetImage propertyValue="<asset id>"`.
 - **Engine:** `describe` lists `leftFlag` and `rightFlag` as type `image`. `PATCH /graphic/fields {"rightFlag": "data:image/png;base64,..."}` swapped the right flag on the next In. So the binding reaches an `Image` inside a nested artboard (a placement with a nested state machine) from the root's view model.
-- **Size:** the `Image` draws the asset at its own pixel size, with no fit. A replacement image must have the slot's size (432×216 here), or it draws larger or smaller than the slot.
+- **Size:** a bare `Image` draws the asset at its own pixel size, with no fit, so here a replacement must be 432×216. **Update 12/14:** an `Image` with `fit="contain"` and a `fill`/`fill` participant inside a fixed `LayoutComponent` fits any size, verified in the engine with a replacement of another aspect ratio (Sports Talk). See [layout-recipes.md](layout-recipes.md).
 
+
+## Eleventh test: the technique examples and the Sports Talk package (12/14)
+
+The layout and data techniques found while building the Sports Talk package (`tests/sports_talk`) were rebuilt as minimal examples in [`examples/`](../examples/README.md), one technique each, on grey shapes.
+
+- **CLI:** all 14 build clean, and each was rendered with the field values in its header comment. Measured with `--data-dump`:
+  - Formulas use normal precedence (`input + 3 * 4` is `input + 12`).
+  - A register clamps negatives to 0 and keeps fractions.
+  - `ToNumber` of `"-5.5"`, `"abc"` and `""` gives 0; `" 7"` gives 7.
+  - `ToString` prints `2.000000` unless `round="true"`.
+  - An enum default is the `DataEnumValue`'s id.
+- **Engine (contract 1.10, REST uploads):** all 14 load with no warnings and draw as in the CLI, for every field case:
+  - images sent as data URIs to an image field, and to a global through `PATCH /api/memory-map`;
+  - a list replaced on air (5 slots; 3 rows flagged counted as 3);
+  - steps through a list with `stepCount` computed as 3.
+- **Memory map images:** `{"image": ""}` empties the slot; it doesn't bring back the embedded default. `null` removes the key, and a loaded graphic keeps what it showed.
+- **engine_check.py:**
+  - `--update` with a fourth headline raised `stepCount` from 3 to 4 on air, and the new step played before the Out.
+  - `--layer 6 --with up_next@4 --memory-map '{"Brand/accent":"#FF3366"}'` passed, showing both graphics with the new accent; the map was empty again afterwards.
+  - Its text check failed, as it should, a copy of `hug_panel` with a referenced font, whose text the engine doesn't draw.
 
 ## Not yet tested
 
-Lists, panels fitted to measured text width, computed `stepCount`, interlaced output, and a new bind *created* in the editor (rather than an existing one switched to relative).
+Interlaced output, and a new bind *created* in the editor (rather than an existing one switched to relative).

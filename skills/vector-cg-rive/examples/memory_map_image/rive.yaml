@@ -1,0 +1,5 @@
+name: memory_map_image
+main: Main
+logs:
+  file: build/rive.log
+  problems: build/problems.log

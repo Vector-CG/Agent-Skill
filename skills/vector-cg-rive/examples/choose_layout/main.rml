@@ -1,0 +1,167 @@
+<Rive version="1" kind="fragment">
+    <!-- CHOOSE A LAYOUT FROM AN ENUM: one choice field rearranges the graphic, with no states.
+         - DataConverterToNumber turns an enum into its option's index (0, 1, 2 ... in file order,
+           so the order of the DataEnumValues matters).
+         - A formula gives each option a 0/1 flag: f(i) = 1 - min(1, pow(input - i, 2)), which is
+           1 only when the index is i. Each bound property is the blend f(0)*A + f(1)*B + f(2)*C,
+           so exactly one candidate value comes through.
+         - The converter group (ToNumber, then the blend) goes straight on the bind: here the
+           box's x (key 13) and the rectangle's width (key 20). Many properties can share one enum.
+         - With many options or many values, compute the index once into a register (see
+           register_formula) and let every formula read it with a key 777 token.
+         Try: rive . --data=layout=Centre ; rive . --data=layout=Right -->
+    <DataEnumCustom name="Layout" id="1:30">
+        <DataEnumValue key="Left" value="Left" id="1:31"/>
+        <DataEnumValue key="Centre" value="Centre" id="1:32"/>
+        <DataEnumValue key="Right" value="Right" id="1:33"/>
+    </DataEnumCustom>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyEnumCustom enumId="1:30" name="layout" id="1:12"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceEnum propertyValue="1:31" viewModelPropertyId="1:12"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <DataConverterToNumber name="To Number" id="1:50"/>
+    <!-- x: f(0)*96 + f(1)*360 + f(2)*1224 -->
+    <DataConverterFormula name="X Blend" id="1:51">
+        <FormulaTokenParenthesisOpen/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenFunction functionType="pow"/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenValue operationValue="0"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenValue operationValue="2"/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenValue operationValue="96"/>
+        <FormulaTokenOperation operationType="add"/>
+        <FormulaTokenParenthesisOpen/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenFunction functionType="pow"/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenValue operationValue="2"/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenValue operationValue="360"/>
+        <FormulaTokenOperation operationType="add"/>
+        <FormulaTokenParenthesisOpen/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenFunction functionType="pow"/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenValue operationValue="2"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenValue operationValue="2"/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenValue operationValue="1224"/>
+    </DataConverterFormula>
+    <!-- width: f(0)*600 + f(1)*1200 + f(2)*600 -->
+    <DataConverterFormula name="Width Blend" id="1:52">
+        <FormulaTokenParenthesisOpen/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenFunction functionType="pow"/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenValue operationValue="0"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenValue operationValue="2"/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenValue operationValue="600"/>
+        <FormulaTokenOperation operationType="add"/>
+        <FormulaTokenParenthesisOpen/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenFunction functionType="pow"/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenValue operationValue="2"/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenValue operationValue="1200"/>
+        <FormulaTokenOperation operationType="add"/>
+        <FormulaTokenParenthesisOpen/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenFunction functionType="pow"/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="subtract"/>
+        <FormulaTokenValue operationValue="2"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenValue operationValue="2"/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenValue operationValue="600"/>
+    </DataConverterFormula>
+    <DataConverterGroup name="Layout X" id="1:53">
+        <DataConverterGroupItem converterId="1:50"/>
+        <DataConverterGroupItem converterId="1:51"/>
+    </DataConverterGroup>
+    <DataConverterGroup name="Layout Width" id="1:54">
+        <DataConverterGroupItem converterId="1:50"/>
+        <DataConverterGroupItem converterId="1:52"/>
+    </DataConverterGroup>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <Shape x="96" y="440" name="Box" id="2:1">
+            <DataBindContext sourcePathIds="1:1-1:12" propertyKey="13" converterId="1:53"/>
+            <Rectangle width="600" height="200" originX="0" originY="0" name="Rect" id="2:2">
+                <DataBindContext sourcePathIds="1:1-1:12" propertyKey="20" converterId="1:54"/>
+            </Rectangle>
+            <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+        </Shape>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+</Rive>

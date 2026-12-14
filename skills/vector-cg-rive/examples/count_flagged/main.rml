@@ -1,0 +1,149 @@
+<Rive version="1" kind="fragment">
+    <!-- COUNT THE FLAGGED ITEMS OF A LIST, WITHOUT SCRIPTS ("how many rows are ticked?").
+         A list item can't read its own position (its artboard's computedLocalY/WorldY read 0), and
+         two component lists on one list don't work, so the count goes through layout:
+         - Each item artboard's height (key 8) is bound from its own flag through a group:
+           ToNumber (true 1, false 0), then 76 + 0.002 * input. A flagged row is 0.002 px taller.
+         - The list sits in a column LayoutComponent that hugs its height; its computedHeight
+           (key 811) is reverse-bound (direction="true") into a hidden _listH. Layout doesn't round.
+         - round((_listH % 76) / 0.002) is the number of flagged rows (valid while that sum stays
+           under 76, i.e. fewer than 38000 rows). Here it is shown as text through ToString; it can
+           equally drive stepCount through a register (see item_per_step).
+         - On an engine with scripting support, a script can do this more directly (contract-rules.md,
+           "Luau scripts"). This version works on any engine.
+         Try: rive . "--data=rows[1]/flag=true" -->
+    <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
+    <ViewModel defaultInstanceId="3:2" name="Row" id="3:1">
+        <ViewModelPropertyString name="label" id="3:10"/>
+        <ViewModelPropertyBoolean name="flag" id="3:11"/>
+        <ViewModelInstance exports="true" name="Default" id="3:2">
+            <ViewModelInstanceString propertyValue="ROW" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="3:11"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Row 1" id="3:3">
+            <ViewModelInstanceString propertyValue="ROW ONE" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="3:11"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Row 2" id="3:4">
+            <ViewModelInstanceString propertyValue="ROW TWO" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="3:11"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Row 3" id="3:5">
+            <ViewModelInstanceString propertyValue="ROW THREE" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceBoolean propertyValue="true" viewModelPropertyId="3:11"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyList name="rows" id="1:12"/>
+        <ViewModelPropertyNumber name="_listH" id="1:13"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceList viewModelPropertyId="1:12">
+                <ViewModelInstanceListItem viewModelId="3:1" viewModelInstanceId="3:3"/>
+                <ViewModelInstanceListItem viewModelId="3:1" viewModelInstanceId="3:4"/>
+                <ViewModelInstanceListItem viewModelId="3:1" viewModelInstanceId="3:5"/>
+            </ViewModelInstanceList>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:13"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <DataConverterToNumber name="To Number" id="1:50"/>
+    <!-- 76 + 0.002 * input -->
+    <DataConverterFormula name="Row Height Formula" id="1:51">
+        <FormulaTokenValue operationValue="76"/>
+        <FormulaTokenOperation operationType="add"/>
+        <FormulaTokenValue operationValue="0.002"/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenInput/>
+    </DataConverterFormula>
+    <DataConverterGroup name="Row Height" id="1:52">
+        <DataConverterGroupItem converterId="1:50"/>
+        <DataConverterGroupItem converterId="1:51"/>
+    </DataConverterGroup>
+    <!-- round((input % 76) / 0.002) -->
+    <DataConverterFormula name="Flag Count Formula" id="1:53">
+        <FormulaTokenFunction functionType="round"/>
+        <FormulaTokenParenthesisOpen/>
+        <FormulaTokenInput/>
+        <FormulaTokenOperation operationType="modulo"/>
+        <FormulaTokenValue operationValue="76"/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenOperation operationType="divide"/>
+        <FormulaTokenValue operationValue="0.002"/>
+        <FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- decimals only works with round="true"; without it a number prints as 2.000000 -->
+    <DataConverterToString decimals="0" round="true" name="To String" id="1:54"/>
+    <DataConverterGroup name="Flag Count Text" id="1:55">
+        <DataConverterGroupItem converterId="1:53"/>
+        <DataConverterGroupItem converterId="1:54"/>
+    </DataConverterGroup>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <LayoutComponent width="800" styleId="2:2" name="List" id="2:1">
+            <DataBindContext sourcePathIds="1:1-1:13" propertyKey="811" direction="true"/>
+            <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="topLeft"
+                                  layoutWidthScaleType="fixed" layoutHeightScaleType="hug"
+                                  positionTypeValue="absolute" positionLeft="96" positionLeftUnitsValue="points"
+                                  positionTop="300" positionTopUnitsValue="points" name="List Style" id="2:2"/>
+            <ArtboardComponentList name="Rows" id="2:3">
+                <DataBindContext sourcePathIds="1:1-1:12" propertyKey="800"/>
+            </ArtboardComponentList>
+        </LayoutComponent>
+        <LayoutComponent width="400" height="200" styleId="2:11" name="Count Box" id="2:10">
+            <LayoutComponentStyle layoutAlignmentType="center" layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  positionTypeValue="absolute" positionLeft="1200" positionLeftUnitsValue="points"
+                                  positionTop="300" positionTopUnitsValue="points" name="Count Box Style" id="2:11"/>
+            <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+            <Text alignValue="center" wrapValue="noWrap" name="Count" id="2:12">
+                <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/>
+                <TextStylePaint fontSize="120" fontAssetId="1:90" id="2:13">
+                    <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="700"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:13" text="0">
+                    <DataBindContext sourcePathIds="1:1-1:13" propertyKey="268" converterId="1:55"/>
+                </TextValueRun>
+            </Text>
+        </LayoutComponent>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+    <!-- One row: 76 px tall plus 0.002 when flagged; the marker shows the flag. -->
+    <Artboard isComponent="true" defaultStateMachineId="4:50" viewModelId="3:1" x="2100" y="0" width="800" height="76" styleId="4:2" name="Row" id="4:1">
+        <DataBindContext sourcePathIds="3:1-3:11" propertyKey="8" converterId="1:52"/>
+        <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                              gapHorizontal="24" gapHorizontalUnitsValue="points" paddingLeft="24" name="Row Style" id="4:2"/>
+        <LayoutComponent width="28" height="28" styleId="4:4" name="Marker" id="4:3">
+            <DataBindContext sourcePathIds="3:1-3:11" propertyKey="18" converterId="1:50"/>
+            <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Marker Style" id="4:4"/>
+            <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+        </LayoutComponent>
+        <Text wrapValue="noWrap" name="Label" id="4:5">
+            <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug"/>
+            <TextStylePaint fontSize="40" fontAssetId="1:90" id="4:6">
+                <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                <TextStyleAxis tag="2003265652" axisValue="700"/>
+            </TextStylePaint>
+            <TextValueRun styleId="4:6" text="ROW">
+                <DataBindContext sourcePathIds="3:1-3:10" propertyKey="268"/>
+            </TextValueRun>
+        </Text>
+        <StateMachine name="Row" id="4:50">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="4:52"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="4:60" x="200" id="4:52"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="4:60"/>
+    </Artboard>
+</Rive>

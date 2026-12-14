@@ -1,0 +1,5 @@
+name: flat_fields_component
+main: Main
+logs:
+  file: build/rive.log
+  problems: build/problems.log

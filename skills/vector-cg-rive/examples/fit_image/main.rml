@@ -1,0 +1,42 @@
+<Rive version="1" kind="fragment">
+    <!-- FIT IMAGE: an image field that fits its box whatever size or aspect the image is.
+         A bare Image draws at the image's own pixel size, so a replacement of another size breaks
+         the slot. Instead: a fixed-size LayoutComponent (the slot), and inside it the Image with
+         fit="contain" (whole image, letterboxed) or fit="cover" (fills, cropped) and a LayoutParticipant
+         fill/fill. Bind the Image's asset with propertyKey 206.
+         The slot is pinned absolute (see pinned_layouts). Its fill only shows the slot's area.
+         Set it on the engine: PATCH /api/graphic/fields {"picture": "data:image/png;base64,..."}
+         (or a path inside the engine's graphic.folders). The CLI's --data can't set image fields. -->
+    <ImageAsset file="../_images/card_16x9.png" name="Card 16x9" id="1:91"/>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyAssetImage name="picture" id="1:12"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceAssetImage propertyValue="1:91" viewModelPropertyId="1:12"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <LayoutComponent width="400" height="400" styleId="2:2" name="Slot" id="2:1">
+            <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" layoutAlignmentType="center"
+                                  positionTypeValue="absolute" positionLeft="120" positionLeftUnitsValue="points"
+                                  positionTop="120" positionTopUnitsValue="points" name="Slot Style" id="2:2"/>
+            <Fill><SolidColor colorValue="FF2A2A2A"/></Fill>
+            <Image assetId="1:91" fit="contain" name="Picture" id="2:3">
+                <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="fill"/>
+                <DataBindContext sourcePathIds="1:1-1:12" propertyKey="206"/>
+            </Image>
+        </LayoutComponent>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+</Rive>

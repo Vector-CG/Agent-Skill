@@ -28,7 +28,7 @@ Look for it first: `rive --version`, then `~/.rive/bin/rive` (`%USERPROFILE%\.ri
 
 ## Finding documentation
 
-The authoritative docs are in the engine repo (`Rive-CG/docs/`): `RENDERER_CONTRACT.md` (what a file must contain), `RIVE_GRAPHICS_GUIDE.md` (how graphics are structured) and `CONTROL_API.md` (REST and MCP). Read the contract before your first graphic. For RML itself, use the CLI's own reference rather than memory: `rive docs <topic>`, `rive schema <Type>`, `rive docs gotchas` (`rive docs --search <text>` greps every topic).
+The authoritative docs ship with the engine, in the `docs/` folder next to `VectorCG.exe` (use the copy from the engine you test against): `RENDERER_CONTRACT.md` (what a file must contain), `RIVE_GRAPHICS_GUIDE.md` (how graphics are structured) and `CONTROL_API.md` (REST and MCP). Read the contract before your first graphic. For RML itself, use the CLI's own reference rather than memory: `rive docs <topic>`, `rive schema <Type>`, `rive docs gotchas` (`rive docs --search <text>` greps every topic).
 
 **Searching Rive's website.** For anything the CLI docs don't cover (editor features, runtime APIs, concepts such as data binding or layouts), search rive.app's docs through its agent search API rather than crawling pages:
 
