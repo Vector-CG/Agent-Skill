@@ -4,5 +4,7 @@
   "description": "Build, test and hand off Vector-CG broadcast graphics (lower thirds, bugs, score bugs, tickers) as Rive files written in RML with the Rive CLI, no Rive editor needed. Includes layout and data recipes, minimal example projects, and test scripts for the CLI and a running engine.",
   "author": { "name": "Vector-CG" },
   "license": "GPL-3.0-or-later AND MIT",
+  "homepage": "https://github.com/Vector-CG/Agent-Skill",
+  "repository": "https://github.com/Vector-CG/Agent-Skill",
   "keywords": ["vector-cg", "broadcast", "graphics", "rive", "rml", "lower-third", "cg"]
 }

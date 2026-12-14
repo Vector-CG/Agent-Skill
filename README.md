@@ -4,6 +4,71 @@ An agent skill for building broadcast graphics for the **VECTOR CG** engine as R
 
 You can ask Codex or Claude to make or change a lower third, bug, ticker, scoreboard or topic bar. You can also ask it to convert a design into a contract graphic or to check an existing `.riv` against the engine.
 
+## Installing the skill
+
+The skill also needs Python and the Rive CLI: see [Requirements](#requirements) and [Installing the Rive CLI](#installing-the-rive-cli) below.
+
+### Codex
+
+Install the skill from its GitHub repository:
+
+```text
+codex plugin marketplace add https://github.com/Vector-CG/Agent-Skill.git
+codex plugin add vector-cg-rive@vector-cg-codex
+```
+
+This installs the packaged skill and its references, scripts, templates, and examples. Start a new Codex session, then invoke `$vector-cg-rive` or ask for a VECTOR CG graphic. The plugin does not install the Rive CLI or connect an engine; configure the engine and editor MCP servers separately if you want Codex to call them directly.
+
+To use a local checkout instead (for example to try changes), link the whole `skills/vector-cg-rive` directory into Codex's user skills folder. On Windows PowerShell, run from the repository root:
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$HOME\.codex\skills" | Out-Null
+New-Item -ItemType Junction -Path "$HOME\.codex\skills\vector-cg-rive" -Target (Resolve-Path .\skills\vector-cg-rive)
+```
+
+On macOS or Linux, run from the repository root:
+
+```bash
+mkdir -p ~/.codex/skills
+ln -s "$(pwd)/skills/vector-cg-rive" ~/.codex/skills/vector-cg-rive
+```
+
+For one project, place the skill directory at `<project>/.agents/skills/vector-cg-rive` instead. Keep `SKILL.md`, `references/`, `scripts/`, `templates/`, and `examples/` together. Start a new Codex session after linking. The scripts use Python. This repository's `.mcp.json` is for the Claude Code plugin.
+
+### Claude Code
+
+The repo is a plugin marketplace (`.claude-plugin/marketplace.json`) holding one plugin, `vector-cg-rive`. In Claude Code:
+
+```
+/plugin marketplace add Vector-CG/Agent-Skill
+/plugin install vector-cg-rive@vector-cg
+```
+
+Or from a shell: `claude plugin marketplace add Vector-CG/Agent-Skill` (or the full URL, `https://github.com/Vector-CG/Agent-Skill.git`), then `claude plugin install vector-cg-rive@vector-cg`. Append `#<tag>` to the URL to pin a release. `/plugin marketplace update vector-cg` picks up new versions; bump `version` in `.claude-plugin/plugin.json` when you release one. The plugin also registers the two MCP servers in `.mcp.json` (the engine on port 8080, the Rive editor on 9791); they're only used when those programs are running.
+
+**By hand.** Copy or link `skills/vector-cg-rive` into a Claude skills folder:
+
+- **for all your projects:** `~/.claude/skills/vector-cg-rive`
+- **for one project:** `<project>/.claude/skills/vector-cg-rive`
+
+Claude picks it up when a request matches the skill's description. To have Claude drive the engine and the Rive editor directly, add the two MCP servers from `.mcp.json` to your project.
+
+### Other agents
+
+Any agent that can run shell commands and edit files can use the skill, including agents running local models (Ollama and the like). Two routes:
+
+- **Agents that load skill folders:** clone the repository (`git clone https://github.com/Vector-CG/Agent-Skill.git`), then run the install script from the clone. It links the skill folder, so it follows the checkout as you pull, or copies it with `--copy` / `-Copy`.
+  ```bash
+  ./install.sh                         # ~/.agents/skills/vector-cg-rive (read by many open agents)
+  ./install.sh --agent claude          # ~/.claude/skills; --agent codex for ~/.codex/skills
+  ./install.sh --project ~/work/show   # <project>/.agents/skills instead of your user folder
+  ./install.sh --dest <skills folder>  # anywhere else
+  ```
+  On Windows, use `.\install.ps1` with `-Agent`, `-Project`, `-Dest`, `-Copy`, `-Force` and `-Uninstall`. It makes a directory junction, which needs no admin rights. Both scripts refuse to overwrite an existing install without `--force` / `-Force`.
+- **Agents that only read `AGENTS.md`:** open the agent in this repository. The root [`AGENTS.md`](AGENTS.md) points it to `skills/vector-cg-rive/SKILL.md`.
+
+The skill asks a lot of the model: exact RML by hand, long rules, and judging screenshots. Use a model with a long context window and reliable tool calling, and one that can see images if it is to review the contact sheets.
+
 ## What's in it
 
 ```
@@ -77,69 +142,6 @@ rive login
 ```
 
 `rive login` opens a browser for you to approve the sign-in. `rive update` installs new releases. When an agent finds the CLI missing, the skill tells it to ask you before running the installer.
-
-## Installing the skill
-
-### Codex
-
-Once this repository is published with `plugin.json` and `.agents/plugins/marketplace.json`, install the skill from its Git URL:
-
-```text
-codex plugin marketplace add https://git.f-40.com/Rive-CG/Vector-CG-Skill.git
-codex plugin add vector-cg-rive@vector-cg-codex
-```
-
-This installs the packaged skill and its references, scripts, templates, and examples. Start a new Codex session, then invoke `$vector-cg-rive` or ask for a VECTOR CG graphic. The plugin does not install the Rive CLI or connect an engine; configure the engine and editor MCP servers separately if you want Codex to call them directly.
-
-To use an unpublished checkout instead, link the whole `skills/vector-cg-rive` directory into Codex's user skills folder. On Windows PowerShell, run from the repository root:
-
-```powershell
-New-Item -ItemType Directory -Force -Path "$HOME\.codex\skills" | Out-Null
-New-Item -ItemType Junction -Path "$HOME\.codex\skills\vector-cg-rive" -Target (Resolve-Path .\skills\vector-cg-rive)
-```
-
-On macOS or Linux, run from the repository root:
-
-```bash
-mkdir -p ~/.codex/skills
-ln -s "$(pwd)/skills/vector-cg-rive" ~/.codex/skills/vector-cg-rive
-```
-
-For one project, place the skill directory at `<project>/.agents/skills/vector-cg-rive` instead. Keep `SKILL.md`, `references/`, `scripts/`, `templates/`, and `examples/` together. Start a new Codex session after linking. The scripts use Python. This repository's `.mcp.json` is for the Claude Code plugin.
-
-### Claude Code
-
-The repo is a plugin marketplace (`.claude-plugin/marketplace.json`) holding one plugin, `vector-cg-rive`. In Claude Code:
-
-```
-/plugin marketplace add https://git.f-40.com/Rive-CG/Vector-CG-Skill.git
-/plugin install vector-cg-rive@vector-cg
-```
-
-Or from a shell: `claude plugin marketplace add <url>`, then `claude plugin install vector-cg-rive@vector-cg`. Append `#<tag>` to the URL to pin a release. `/plugin marketplace update vector-cg` picks up new versions; bump `version` in `.claude-plugin/plugin.json` when you release one. The plugin also registers the two MCP servers in `.mcp.json` (the engine on port 8080, the Rive editor on 9791); they're only used when those programs are running.
-
-**By hand.** Copy or link `skills/vector-cg-rive` into a Claude skills folder:
-
-- **for all your projects:** `~/.claude/skills/vector-cg-rive`
-- **for one project:** `<project>/.claude/skills/vector-cg-rive`
-
-Claude picks it up when a request matches the skill's description. To have Claude drive the engine and the Rive editor directly, add the two MCP servers from `.mcp.json` to your project.
-
-### Other agents
-
-Any agent that can run shell commands and edit files can use the skill, including agents running local models (Ollama and the like). Two routes:
-
-- **Agents that load skill folders:** run the install script from a checkout. It links the skill folder, so it follows the checkout as you pull, or copies it with `--copy` / `-Copy`.
-  ```bash
-  ./install.sh                         # ~/.agents/skills/vector-cg-rive (read by many open agents)
-  ./install.sh --agent claude          # ~/.claude/skills; --agent codex for ~/.codex/skills
-  ./install.sh --project ~/work/show   # <project>/.agents/skills instead of your user folder
-  ./install.sh --dest <skills folder>  # anywhere else
-  ```
-  On Windows, use `.\install.ps1` with `-Agent`, `-Project`, `-Dest`, `-Copy`, `-Force` and `-Uninstall`. It makes a directory junction, which needs no admin rights. Both scripts refuse to overwrite an existing install without `--force` / `-Force`.
-- **Agents that only read `AGENTS.md`:** open the agent in this repository. The root [`AGENTS.md`](AGENTS.md) points it to `skills/vector-cg-rive/SKILL.md`.
-
-The skill asks a lot of the model: exact RML by hand, long rules, and judging screenshots. Use a model with a long context window and reliable tool calling, and one that can see images if it is to review the contact sheets.
 
 ## Using it
 
