@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Build and test VECTOR CG broadcast graphics as Rive files with RML and the Rive CLI.",
   "author": { "name": "Vector-CG" },
+  "license": "GPL-3.0-or-later",
   "extensions": {
     "com.openai": {
       "interface": {

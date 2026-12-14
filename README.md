@@ -170,4 +170,9 @@ An engine on air has `mcp.onAirLock` set. Both scripts check for the lock first 
 
 - The `tests/` folder holds graphics made while developing the skill, and git ignores it. `workflow-test.md` refers to those projects by path, but they aren't in the repo.
 - `build/` output (`.riv` files, logs, contact sheets, snapshots) is ignored everywhere.
-- The template's font, Montserrat, is licensed under the SIL Open Font License.
+
+## Licence
+
+The skill is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`). A copy of the licence also sits in `skills/vector-cg-rive/LICENSE`, so installed copies carry it.
+
+The bundled font, Montserrat (in `examples/_fonts/` and `templates/lower_third/`), isn't covered by the GPL. It keeps its own SIL Open Font License, in the `OFL.txt` beside each copy.
