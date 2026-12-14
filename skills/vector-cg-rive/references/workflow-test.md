@@ -49,7 +49,7 @@ Published with `rive <dir> --publish`, signed in and counted against the paid "C
 - `graphics/test/lower_third_name.riv` in the engine's graphics folder covers the whole frame while cued (`engine_check.py`: cued and out 100% alpha). Its `Main` artboard still has the design draft's backdrop photo, and `describe` and LOAD report no warning about it.
 - `engine_check.py` passes `graphics/test/videobox.riv`. Its second In differs by pixels because the graphic loops, which is why the script compares coverage rather than bytes.
 
-## Second test: RAF score bug from a design image (`tests/raf_scorebug`)
+## Second test: combat-sports score bug from a design image (`tests/scorebug`)
 
 Built only from a 1920×1080 design frame, with no source assets. Two lines across the top (names with countries, logo), a middle row (scores in team-colour chevrons, clock, three round pills) and a weight-class bar. It took about 15 minutes of agent time and three render passes.
 
@@ -68,13 +68,13 @@ Gaps it exposed:
 | Gap | Effect | Fix |
 |---|---|---|
 | No package fonts | Archivo Black, Oswald and Russo One (OFL, from Google Fonts) stand in; names and clock are wider than the design | Supply the show's fonts |
-| No logo artwork | The first pass redrew the RAF mark without the star in the "A" | **Fixed:** the supplied `raf_logo.svg` went through `rive svg --fragment` and its shapes were pasted in, recoloured white and scaled. The SVG's `clip-path` came through as a `ClippingShape` pointing at a node outside the pasted part, which builds clean and silently breaks the render. Delete such clips |
+| No logo artwork | The first pass redrew the logo mark without the star in the "A" | **Fixed:** the supplied `logo.svg` went through `rive svg --fragment` and its shapes were pasted in, recoloured white and scaled. The SVG's `clip-path` came through as a `ClippingShape` pointing at a node outside the pasted part, which builds clean and silently breaks the render. Delete such clips |
 | `--data` can't set globals | Clock, scores and round can't be driven in one CLI run | Edit the `Default` value per capture; test for real in the engine |
 | `fitFontSize` sizes against the box | The first pass rendered the scores and clock about 35% small | Rule added to contract-rules.md |
 | The image has no motion | The In (centre wipe plus logo pop) is invented | Get a motion reference or a designer's timing |
 | Engine | | **Passed.** `engine_check.py` (with an on-air UPDATE to a long name and a green `leftColor`) passed every check. `describe` lists the seven fields and the four `Bout/*` keys. On air, one `PATCH /api/memory-map` (`clock 04:12, round 3, leftScore 10, rightScore 7`) updated all of them in one frame, including a two-digit score. A wrong type (`"Bout/round":"three"`) is skipped and reported, and the picture keeps its last value |
 
-## Third test: round trip through the Rive editor (`tests/raf_scorebug_roundtrip`)
+## Third test: round trip through the Rive editor (`tests/scorebug_roundtrip`)
 
 A copy of the score bug, with the Rive desktop app (1.9.1088) and its MCP driven directly over JSON-RPC:
 
@@ -91,13 +91,13 @@ A copy of the score bug, with the Rive desktop app (1.9.1088) and its MCP driven
 
 `capture_artboard` in the editor shows the authored literals (`LNAME-LITERAL`, `9`), not data, so a file handed to a designer should carry realistic literals.
 
-## Fourth test: swapping in the package's logo and fonts (`tests/raf_scorebug`)
+## Fourth test: swapping in the package's logo and fonts (`tests/scorebug`)
 
-The client supplied `RAF.png` (512×512, white on transparent) plus `WinnerSans-NarrowExtraBold.otf`, `WinnerSans-NarrowMedium.otf` and `Nohemi-VF.ttf` (variable, `wght` 100–900). These replaced the drawn logo and the OFL stand-in fonts.
+The package supplied `logo.png` (512×512, white on transparent) plus `WinnerSans-NarrowExtraBold.otf`, `WinnerSans-NarrowMedium.otf` and `Nohemi-VF.ttf` (variable, `wght` 100–900). These replaced the drawn logo and the OFL stand-in fonts.
 
 | Change | Result |
 |---|---|
-| Logo: drawn star, stripes and SVG wordmark → `<ImageAsset file="RAF.png">` with an `<Image assetId>` in the existing `Logo` node | One element instead of about 100 lines. The In's logo pop still works because it keys the parent node. Renders in the CLI and the engine |
+| Logo: drawn star, stripes and SVG wordmark → `<ImageAsset file="logo.png">` with an `<Image assetId>` in the existing `Logo` node | One element instead of about 100 lines. The In's logo pop still works because it keys the parent node. Renders in the CLI and the engine |
 | Fonts: three `FontAsset` lines changed (`.otf` works as well as `.ttf`) | Compiled clean on the first try |
 | Countries no longer use Oswald with a `wght` axis | Removed the axis: Winner Sans Medium is a static font |
 | Font roles | I guessed Winner Sans ExtraBold for the names and Nohemi (`wght 700`; variable fonts default to their lightest weight) for the title. The client corrected it: names and title share **Nohemi Bold**; Winner Sans ExtraBold stays on scores and clock, Winner Sans Medium on countries. Confirm font roles with the client rather than inferring them from a screenshot |
@@ -112,7 +112,7 @@ The old fonts go in `exclude:` in `rive.yaml`; undeclared files would otherwise 
 
 | Graphic | Result | What it found |
 |---|---|---|
-| `tests/raf_scorebug` | 3 FAIL, 15 WARN | **Nohemi drops the acute** on É and Ú in names and title (it does have the glyphs). Long, very long and wide strings shrink to 8–31% (WARN). No overrun: every text box is fixed with `fitFontSize` |
+| `tests/scorebug` | 3 FAIL, 15 WARN | **Nohemi drops the acute** on É and Ú in names and title (it does have the glyphs). Long, very long and wide strings shrink to 8–31% (WARN). No overrun: every text box is fixed with `fitFontSize` |
 | `templates/lower_third` | 16 FAIL | Long names **overrun the fixed-width panel**: the panel clips them, so the end of the name is silently cut off. They also **collide with the LIVE tag**, even the 22-character accented name. A long tag runs into the name. A very long title or handle overruns |
 
 How the checks were made sound:
@@ -147,13 +147,13 @@ The spike is likely the text re-fitting (`fitFontSize` shapes each text at sever
 
 The engine's LOAD and DESCRIBE now take a graphic as its bytes (`"data"`, base64, with `"name"`), held in memory as `upload:<name>`, and the guide says drafts no longer go in the graphics folder. Both scripts now upload, falling back to a copy in `graphics/test/` when the engine answers `POST /api/graphic/describe` with 404/405 (an older build); a new engine answers an empty body with 400. Both also stop if `/api/status` shows `app.mcp.onAirLock`.
 
-- `engine_check.py` on the score bug: PASS, shown as `upload:raf_scorebug.riv`. Nothing was added to `graphics/test/`.
+- `engine_check.py` on the score bug: PASS, shown as `upload:scorebug.riv`. Nothing was added to `graphics/test/`.
 - `graphic_test.py --engine` on the score bug: 0 FAIL, 22 WARN, 67 PASS, 7 INFO in 131 s, the same verdicts as the copy-based run. Uploads aren't shader-warmed, but no frame was skipped (the performance phases run after the graphic has already played). LOAD median 141 ms (123 ms from a file).
 - The engine was left empty with the memory map clear.
 
 ## Ninth test: a memory-map-driven graphic
 
-The RAF score bug (`tests/raf_scorebug/`) was converted so the memory map drives it entirely. All values are in the global `Bout`, and In/Out fire on the triggers `Bout/in` and `Bout/out`. The contract view model keeps only `onAir`/`step`/`stepCount`.
+The combat-sports score bug (`tests/scorebug/`) was converted so the memory map drives it entirely. All values are in the global `Bout`, and In/Out fire on the triggers `Bout/in` and `Bout/out`. The contract view model keeps only `onAir`/`step`/`stepCount`.
 
 - **CLI:** the graphic is blank at load, and `onAir=true` changes nothing. The In plays on `Bout/in`, updates apply on air, `Bout/out` leaves it blank, and a second In works.
 - **Engine (REST):**
@@ -169,7 +169,7 @@ The RAF score bug (`tests/raf_scorebug/`) was converted so the memory map drives
 
 ## Tenth test: image fields (flags on the score bug)
 
-The RAF score bug's flags are image fields `leftFlag` / `rightFlag` on the graphic's own view model (`ScoreBug`), not on the global `Bout`. At the time (12/11) the engine's memory map didn't write images. **Update 12/14:** contract 1.9 does: an image property of a global is set with `PATCH /api/memory-map {"<VM>/<prop>": {"image": ...}}`, verified on the Sports Talk package.
+The combat-sports score bug's flags are image fields `leftFlag` / `rightFlag` on the graphic's own view model (`ScoreBug`), not on the global `Bout`. At the time (12/11) the engine's memory map didn't write images. **Update 12/14:** contract 1.9 does: an image property of a global is set with `PATCH /api/memory-map {"<VM>/<prop>": {"image": ...}}`, verified on the Sports Talk package.
 
 - **Build:** each flag is an `ImageAsset` embedded as the default (432×216, cover-cropped like Viz). It is drawn by an `Image` with `assetId` set to that default and `<DataBindContext sourcePathIds="1:1-1:13" propertyKey="206"/>`. The `Default` instance holds `ViewModelInstanceAssetImage propertyValue="<asset id>"`.
 - **Engine:** `describe` lists `leftFlag` and `rightFlag` as type `image`. `PATCH /graphic/fields {"rightFlag": "data:image/png;base64,..."}` swapped the right flag on the next In. So the binding reaches an `Image` inside a nested artboard (a placement with a nested state machine) from the root's view model.

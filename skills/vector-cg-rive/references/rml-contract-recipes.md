@@ -238,7 +238,7 @@ Memory map key: `Show/tag`. In the CLI, set it with `--data=globals/Show/tag=REP
 
 ## Memory-map-driven In/Out
 
-For a graphic driven entirely from the memory map (see [memory-map-graphics.md](memory-map-graphics.md)). From `tests/raf_scorebug/`: the contract view model keeps only `onAir`/`step`/`stepCount`, and every value plus the in/out triggers live in the global.
+For a graphic driven entirely from the memory map (see [memory-map-graphics.md](memory-map-graphics.md)). In a combat-sports score bug, the contract view model keeps only `onAir`/`step`/`stepCount`, and every value plus the in/out triggers live in the global.
 
 ```xml
 <ViewModel viewModelType="global" defaultInstanceId="4:2" name="Bout" id="4:1">
@@ -247,7 +247,7 @@ For a graphic driven entirely from the memory map (see [memory-map-graphics.md](
     <ViewModelPropertyTrigger name="in" id="4:21"/>
     <ViewModelPropertyTrigger name="out" id="4:22"/>
     <ViewModelInstance exports="true" name="Default" id="4:2">
-        <ViewModelInstanceString propertyValue="AUGELLO" viewModelPropertyId="4:14"/>
+        <ViewModelInstanceString propertyValue="RED CORNER" viewModelPropertyId="4:14"/>
         <ViewModelInstanceTrigger viewModelPropertyId="4:21"/>
         <ViewModelInstanceTrigger viewModelPropertyId="4:22"/>
     </ViewModelInstance>

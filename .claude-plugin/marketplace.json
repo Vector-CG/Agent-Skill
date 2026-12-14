@@ -1,0 +1,14 @@
+{
+  "name": "vector-cg",
+  "owner": { "name": "Vector-CG" },
+  "metadata": {
+    "description": "Agent skills for building broadcast graphics for the Vector-CG engine."
+  },
+  "plugins": [
+    {
+      "name": "vector-cg-rive",
+      "source": "./",
+      "description": "Build, test and hand off Vector-CG broadcast graphics as Rive files written in RML with the Rive CLI."
+    }
+  ]
+}

@@ -7,6 +7,7 @@ You can ask Claude to make or change a lower third, bug, ticker, scoreboard or t
 ## What's in it
 
 ```
+.claude-plugin/                  plugin manifest and marketplace: install with /plugin (see below)
 skills/vector-cg-rive/
   SKILL.md                       the core: workflow, locked-engine rules, must-know rules, and which document to read when
   references/                    read on demand, one topic each
@@ -74,7 +75,16 @@ rive login
 
 ## Installing the skill
 
-Copy or link `skills/vector-cg-rive` into a skills folder:
+**As a Claude Code plugin (recommended).** The repo is a plugin marketplace (`.claude-plugin/marketplace.json`) holding one plugin, `vector-cg-rive`. In Claude Code:
+
+```
+/plugin marketplace add https://git.f-40.com/Rive-CG/Vector-CG-Skill.git
+/plugin install vector-cg-rive@vector-cg
+```
+
+Or from a shell: `claude plugin marketplace add <url>`, then `claude plugin install vector-cg-rive@vector-cg`. Append `#<tag>` to the URL to pin a release. `/plugin marketplace update vector-cg` picks up new versions; bump `version` in `.claude-plugin/plugin.json` when you release one. The plugin also registers the two MCP servers in `.mcp.json` (the engine on port 8080, the Rive editor on 9791); they're only used when those programs are running.
+
+**By hand.** Copy or link `skills/vector-cg-rive` into a skills folder:
 
 - **for all your projects:** `~/.claude/skills/vector-cg-rive`
 - **for one project:** `<project>/.claude/skills/vector-cg-rive`

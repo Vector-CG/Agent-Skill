@@ -2,7 +2,7 @@
 
 Read this when a graphic is fed by a scoring or data system through the engine's memory map, rather than by an operator's CONTINUE/OUT.
 
-Most graphics follow the operator contract: fields in the main view model, In and Out on `onAir` (CONTINUE/OUT), steps on `step`. Some, usually score graphics fed by a data system (the UFC scoreboard, the RAF score bug in `tests/raf_scorebug/`), are driven **entirely from the memory map** instead. That is a legitimate setup, not a mistake to fix. Build it only when the user asks for it, or the graphic will be fed by a scoring or data system rather than an operator.
+Most graphics follow the operator contract: fields in the main view model, In and Out on `onAir` (CONTINUE/OUT), steps on `step`. Some, usually score graphics fed by a data system (a scoreboard or a score bug), are driven **entirely from the memory map** instead. That is a legitimate setup, not a mistake to fix. Build it only when the user asks for it, or the graphic will be fed by a scoring or data system rather than an operator.
 
 - **Keep the contract view model.** `Main` still needs a view model with `onAir`, `step` and `stepCount` and a `Default` instance (the engine checks for them), but they drive nothing. No operator fields: `describe` lists `fields: []`.
 - **Every value in one global view model** (`Bout`, `Score`): names, scores, clock, colours, round. The keys are `Bout/leftName` and so on.
