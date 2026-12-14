@@ -12,8 +12,8 @@ Every graphic is tested against this plan before hand-off. The results go back t
 **Run the plan only on a confirmed graphic,** meaning the user has approved the look and the animation, or said it's ready for testing. Don't run it after every iteration: while the design is still changing, each run is stale by the next change. Check iterations with `--verify`, `inspect` and captures of what changed ([testing.md](testing.md), steps 2–3). Once the full plan has run, a later small fix needs only the cases it could affect, then one final full run before hand-off.
 
 ```
-python scripts/graphic_test.py <project dir>            # CLI  -> <project>/build/graphic_test/
-python scripts/graphic_test.py <project dir> --engine   # engine -> <project>/build/graphic_test_engine/
+python <skill-dir>/scripts/graphic_test.py <project dir>            # CLI  -> <project>/build/graphic_test/
+python <skill-dir>/scripts/graphic_test.py <project dir> --engine   # engine -> <project>/build/graphic_test_engine/
 ```
 
 **Engine mode:**

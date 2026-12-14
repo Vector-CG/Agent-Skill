@@ -1,0 +1,20 @@
+{
+  "name": "vector-cg-codex",
+  "interface": {
+    "displayName": "VECTOR CG Skills"
+  },
+  "plugins": [
+    {
+      "name": "vector-cg-rive",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

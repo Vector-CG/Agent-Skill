@@ -1,13 +1,16 @@
 # VECTOR CG Skill
 
-An agent skill for building broadcast graphics for the **VECTOR CG** engine as Rive files. Claude writes each graphic in RML, Rive's XML markup, and compiles it with the Rive CLI, so no Rive editor is needed. It then tests the graphic headlessly and plays it through a running test engine.
+An agent skill for building broadcast graphics for the **VECTOR CG** engine as Rive files. Codex or Claude writes each graphic in RML, Rive's XML markup, and compiles it with the Rive CLI, so no Rive editor is needed. It then tests the graphic headlessly and plays it through a running test engine.
 
-You can ask Claude to make or change a lower third, bug, ticker, scoreboard or topic bar. You can also ask it to convert a design into a contract graphic or to check an existing `.riv` against the engine.
+You can ask Codex or Claude to make or change a lower third, bug, ticker, scoreboard or topic bar. You can also ask it to convert a design into a contract graphic or to check an existing `.riv` against the engine.
 
 ## What's in it
 
 ```
-.claude-plugin/                  plugin manifest and marketplace: install with /plugin (see below)
+.claude-plugin/                  Claude Code plugin manifest and marketplace: install with /plugin (see below)
+.agents/plugins/
+  marketplace.json               Codex marketplace entry for this repository
+plugin.json                      Codex/ChatGPT plugin manifest for automatic skill installation
 skills/vector-cg-rive/
   SKILL.md                       the core: workflow, locked-engine rules, must-know rules, and which document to read when
   references/                    read on demand, one topic each
@@ -71,11 +74,40 @@ rive doctor
 rive login
 ```
 
-`rive login` opens a browser for you to approve the sign-in. `rive update` installs new releases. When Claude finds the CLI missing, the skill tells it to ask you before running the installer.
+`rive login` opens a browser for you to approve the sign-in. `rive update` installs new releases. When an agent finds the CLI missing, the skill tells it to ask you before running the installer.
 
 ## Installing the skill
 
-**As a Claude Code plugin (recommended).** The repo is a plugin marketplace (`.claude-plugin/marketplace.json`) holding one plugin, `vector-cg-rive`. In Claude Code:
+### Codex
+
+Once this repository is published with `plugin.json` and `.agents/plugins/marketplace.json`, install the skill from its Git URL:
+
+```text
+codex plugin marketplace add https://git.f-40.com/Rive-CG/Vector-CG-Skill.git
+codex plugin add vector-cg-rive@vector-cg-codex
+```
+
+This installs the packaged skill and its references, scripts, templates, and examples. Start a new Codex session, then invoke `$vector-cg-rive` or ask for a VECTOR CG graphic. The plugin does not install the Rive CLI or connect an engine; configure the engine and editor MCP servers separately if you want Codex to call them directly.
+
+To use an unpublished checkout instead, link the whole `skills/vector-cg-rive` directory into Codex's user skills folder. On Windows PowerShell, run from the repository root:
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$HOME\.codex\skills" | Out-Null
+New-Item -ItemType Junction -Path "$HOME\.codex\skills\vector-cg-rive" -Target (Resolve-Path .\skills\vector-cg-rive)
+```
+
+On macOS or Linux, run from the repository root:
+
+```bash
+mkdir -p ~/.codex/skills
+ln -s "$(pwd)/skills/vector-cg-rive" ~/.codex/skills/vector-cg-rive
+```
+
+For one project, place the skill directory at `<project>/.agents/skills/vector-cg-rive` instead. Keep `SKILL.md`, `references/`, `scripts/`, `templates/`, and `examples/` together. Start a new Codex session after linking. The scripts use Python. This repository's `.mcp.json` is for the Claude Code plugin.
+
+### Claude Code
+
+The repo is a plugin marketplace (`.claude-plugin/marketplace.json`) holding one plugin, `vector-cg-rive`. In Claude Code:
 
 ```
 /plugin marketplace add https://git.f-40.com/Rive-CG/Vector-CG-Skill.git
@@ -84,7 +116,7 @@ rive login
 
 Or from a shell: `claude plugin marketplace add <url>`, then `claude plugin install vector-cg-rive@vector-cg`. Append `#<tag>` to the URL to pin a release. `/plugin marketplace update vector-cg` picks up new versions; bump `version` in `.claude-plugin/plugin.json` when you release one. The plugin also registers the two MCP servers in `.mcp.json` (the engine on port 8080, the Rive editor on 9791); they're only used when those programs are running.
 
-**By hand.** Copy or link `skills/vector-cg-rive` into a skills folder:
+**By hand.** Copy or link `skills/vector-cg-rive` into a Claude skills folder:
 
 - **for all your projects:** `~/.claude/skills/vector-cg-rive`
 - **for one project:** `<project>/.claude/skills/vector-cg-rive`
@@ -93,20 +125,20 @@ Claude picks it up when a request matches the skill's description. To have Claud
 
 ## Using it
 
-Ask for a graphic, for example *"make a two-line lower third with a name and title"* or *"build a score bug from this design"*. The skill takes Claude through these steps:
+Ask for a graphic, for example *"make a two-line lower third with a name and title"* or *"build a score bug from this design"*. The skill takes the agent through these steps:
 
 1. Start from `templates/lower_third` and write the art, fields and timelines in RML.
 2. `rive <dir> --verify` after every edit, then `rive <dir> --publish` to write `build/<name>.riv`.
 3. Run the test plan headlessly and check the contact sheet:
    ```
-   python skills/vector-cg-rive/scripts/graphic_test.py <project dir>
+   python <skill-dir>/scripts/graphic_test.py <project dir>
    ```
 4. Play the graphic through a test engine:
    ```
-   python skills/vector-cg-rive/scripts/engine_check.py <project dir>/build/<name>.riv
-   python skills/vector-cg-rive/scripts/graphic_test.py <project dir> --engine
+   python <skill-dir>/scripts/engine_check.py <project dir>/build/<name>.riv
+   python <skill-dir>/scripts/graphic_test.py <project dir> --engine
    ```
-   A graphic that goes In and Out on memory-map triggers (a score bug, say) also needs the trigger names, for example `--in-trigger Bout/in --out-trigger Bout/out`.
+   A graphic that goes In and Out on memory-map triggers (a score bug, say) also needs the trigger names, for example `--in-trigger Bout/in --out-trigger Bout/out`. Here `<skill-dir>` means the installed `vector-cg-rive` folder; quote its path if it contains spaces.
 
 The scripts upload the `.riv` to the engine as bytes, which the engine keeps in memory only. So drafts never land in the engine's graphics folder.
 

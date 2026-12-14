@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "vector-cg-rive",
+  "version": "1.0.0",
+  "description": "Build and test VECTOR CG broadcast graphics as Rive files with RML and the Rive CLI.",
+  "author": { "name": "Vector-CG" },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "VECTOR CG Rive",
+        "shortDescription": "Build VECTOR CG graphics",
+        "longDescription": "Create, test, and hand off broadcast graphics for the VECTOR CG engine using RML and the Rive CLI. Includes templates, examples, and test scripts. Requires a separate Rive CLI installation; engine testing needs a test engine.",
+        "developerName": "Vector-CG",
+        "category": "Developer Tools",
+        "capabilities": ["Create Rive graphics", "Test VECTOR CG graphics"]
+      }
+    }
+  }
+}
