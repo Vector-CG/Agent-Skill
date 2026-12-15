@@ -93,13 +93,15 @@ To check a combination, the script renders it, then isolates each field's pixels
 | The font can't draw a standard English character in the value (printable ASCII, curly quotes, dashes, ellipsis) | **FAIL** |
 | The font can't draw an accented or other non-English character in the value | **WARN** |
 | A non-empty value draws nothing | **FAIL** |
+| A field that never shows in the default state, but does once one of the graphic's triggers fires (a shot clock, an injury panel) | Tested with that trigger fired, noted "shows only once … fires" |
+| A field that never shows, and no trigger shows it (hidden until another field turns it on) | **WARN**: fit not measured, check by eye. It's left out of the all-text combinations |
 | Text fits but shrinks below 50% of its default size | **WARN**: check legibility |
 | Colour, enum, boolean or trigger makes no visible change | **WARN** |
 | A colour test value too close to the default to see (black on a near-black default) | INFO |
 | A field (often a shared package global) that nothing in this graphic binds | INFO: not used, cases skipped |
 | A panel that hugs its text leaves more space on one side than the other (more than `overrun.paddingTolerancePx`, 3) | **WARN**: padding |
 
-Overrun is measured in a copy of the project with clipping and text truncation switched off. Text that a mask or a clipped box would hide still counts as overrun. On the sheet, the hidden part is tinted red over the real frame.
+Overrun is measured in a copy of the project with clipping and text truncation switched off. Text that a mask or a clipped box would hide still counts as overrun. On the sheet, the hidden part is tinted red over the real frame. In that copy only the text draws, in white: without its clips, a panel waiting behind a wipe would otherwise cover other text, and dark text would vanish against the backdrop.
 
 ### Engine compatibility
 

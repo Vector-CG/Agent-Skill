@@ -260,7 +260,10 @@ def engine_limits(project):
 
 def make_unclipped_project(project, tmp):
     """Copy the project with clipping removed and text truncation switched off, so text
-    that a mask or a clipped text box hides can still be measured."""
+    that a mask or a clipped text box hides can still be measured. Everything but text is
+    made invisible too: without its clips, a panel that waits hidden behind a wipe (a shot
+    clock, an injury panel) would draw over other text and hide its glyphs from the diff.
+    The copy is only ever used to measure text, so nothing else needs to show."""
     dst = os.path.join(tmp, "unclipped")
     copy_project(project, dst)
     for fn in rml_files(dst):
@@ -268,8 +271,45 @@ def make_unclipped_project(project, tmp):
         text = re.sub(r"<ClippingShape\b[^>]*/>", "", text)
         text = re.sub(r"<ClippingShape\b[^>]*>.*?</ClippingShape>", "", text, flags=re.S)
         text = re.sub(r'overflowValue="(clipped|hidden|ellipsis|1|2|3)"', 'overflowValue="visible"', text)
+        text = _only_text_visible(text)
         open(fn, "w", encoding="utf-8").write(text)
     return dst
+
+
+def _white_paint(m):
+    """A text's SolidColor or GradientStop made white, keeping its alpha; its colour binds are
+    dropped. Dark text would hardly differ from the dark backdrop once its panel is gone."""
+    a = attrs(m.group(2))
+    alpha = str(a.get("colorValue", "FF"))[:2] if len(str(a.get("colorValue", ""))) == 8 else "FF"
+    a["colorValue"] = alpha + "FFFFFF"
+    return f"<{m.group(1)} " + " ".join(f'{k}="{v}"' for k, v in a.items()) + "/>"
+
+
+def _only_text_visible(text):
+    """Every paint outside <Text> made transparent (with the colour keys that animate it), and
+    every image emptied, so only text draws. Text is painted white, so it shows on the backdrop."""
+    paint = re.compile(r"<(SolidColor|GradientStop)\b([^>]*?)(?:/>|>.*?</\1>)", re.S)
+    spans = [(m.start(), text.find("</Text>", m.end())) for m in re.finditer(r"<Text\b[^>]*[^/]>", text)]
+    in_text = lambda pos: any(a <= pos < b for a, b in spans)
+    ids = {"in": set(), "out": set()}
+    for m in paint.finditer(text):
+        ids["in" if in_text(m.start()) else "out"].add(attrs(m.group(2)).get("id"))
+    hidden_ids, text_ids = ids["out"] - {None}, ids["in"] - {None}
+    text = paint.sub(lambda m: _white_paint(m) if in_text(m.start()) else _clear_paint(m), text)
+    # an image draws nothing without its asset (and its asset binding)
+    def empty_image(m):
+        block = re.sub(r'\sassetId="[^"]*"', "", m.group(0), count=1)
+        return re.sub(r'<DataBindContext\b[^>]*propertyKey="206"[^>]*/>', "", block)
+    text = re.sub(r"<Image\b[^>]*/>|<Image\b[^>]*[^/]>.*?</Image>", empty_image, text, flags=re.S)
+    # colour keys on those paints would bring them back (or darken the text again)
+    def clear_keys(m):
+        oid = attrs(m.group(1)).get("objectId")
+        if oid in hidden_ids:
+            return re.sub(r'(<KeyFrameColor\b[^>]*\bvalue=")[0-9A-Fa-f]{2}', r"\g<1>00", m.group(0))
+        if oid in text_ids:
+            return re.sub(r'(<KeyFrameColor\b[^>]*\bvalue="[0-9A-Fa-f]{2})[0-9A-Fa-f]{6}', r"\g<1>FFFFFF", m.group(0))
+        return m.group(0)
+    return re.sub(r"<KeyedObject\b([^>]*)>.*?</KeyedObject>", clear_keys, text, flags=re.S)
 
 
 TEXT_BIND = re.compile(r'<DataBindContext\b[^>]*sourcePathIds="([^"]+)"[^>]*propertyKey="268"')
@@ -781,8 +821,10 @@ def contact_sheet(results, plan, crop, out, stamp, freport, cols=3, tw=600):
 
 # ---------------------------------------------------------------- renderers
 # Both render the same two things: the transport sequence, and a list of cases. A case is
-# {"shot": png path, "set": [(field path, value, type)], "step": n, "fire": field path or None}:
-# LOAD with the values, take it on air, move to step n, optionally fire a trigger, capture.
+# {"shot": png path, "set": [(field path, value, type)], "step": n, "fire": field path or None,
+#  "reveal": trigger path (optional)}: LOAD with the values, take it on air, move to step n, fire
+# the reveal trigger and let it settle (a part such as a shot clock that only shows after its own
+# trigger), optionally fire a trigger, capture.
 
 def trigger_path(name):
     """--in-trigger / --out-trigger value -> plan field path. 'Bout/in' or 'globals/Bout/in' is a
@@ -849,6 +891,8 @@ class CliRenderer:
             cmds += [*tr_in(self.tp), f"advance {settle}"]
             if sp["step"]:
                 cmds += [f"data step={sp['step']}", f"advance {settle}"]
+            if sp.get("reveal"):  # a trigger that shows the part this case's field is in
+                cmds += [fire_cmd(sp["reveal"]), f"advance {settle}"]
             if sp.get("fire"):
                 cmds += [f"data {sp['fire']}=true", "advance 3"]
             cmds.append(f"screenshot {sp['shot']}")
@@ -1050,10 +1094,10 @@ class EngineRenderer:
         if not specs:
             return
         file = self.orig if tag.startswith("orig") else self.publish(project, tag)
-        by_step = {}
+        by_step = {}  # one LOAD per step and reveal trigger: a revealed part stays up for its group
         for sp in specs:
-            by_step.setdefault(sp["step"], []).append(sp)
-        for k, group in sorted(by_step.items()):
+            by_step.setdefault((sp["step"], sp.get("reveal") or ""), []).append(sp)
+        for (k, reveal), group in sorted(by_step.items()):
             first = group[0]["shot"]
             if not self.load(file, {}, dict(self.mm_defaults), first):
                 for sp in group:
@@ -1065,6 +1109,9 @@ class EngineRenderer:
             for _ in range(k):
                 self.cont()
                 time.sleep(max(self.settle, self.LOCKOUT))
+            if reveal:
+                self.fire(reveal)
+                time.sleep(self.settle)
             for sp in group:
                 fields, mm = dict(self.field_defaults), dict(self.mm_defaults)
                 for p, v, typ in sp["set"]:
@@ -1309,8 +1356,11 @@ def run(project, cli, out, frames, tmp, plan_path, args):
     ftype = {f["path"]: f["type"] for f in plan["fields"]}
     ti = {f["path"]: i for i, f in enumerate(textlike)}
 
+    reveal = {}  # field -> trigger that shows it, for a field hidden in the default state (step 3b)
+
     def spec(path, value, k, shot, fire=None):
-        return {"shot": shot, "set": [] if fire else [(path, value, ftype[path])], "step": k, "fire": fire}
+        return {"shot": shot, "set": [] if fire else [(path, value, ftype[path])], "step": k, "fire": fire,
+                "reveal": reveal.get(path)}
 
     clir.transport(project, F, steps)
     base_specs, probe_specs = [], []
@@ -1329,6 +1379,58 @@ def run(project, cli, out, frames, tmp, plan_path, args):
             hidden.add(f["path"])
             notes[f["path"]] = (notes.get(f["path"], "") + "; " if f["path"] in notes else "") + "no visible change at any step"
         visible[f["path"]] = ks or [0]
+
+    # 3b. a field that never shows may sit in a part with its own In trigger (a shot clock, an
+    #     injury panel). Try each trigger: the first that makes the field's text show is fired
+    #     before every case of that field, so it's measured where it airs, not where it waits.
+    triggers = [f["path"] for f in plan["fields"] if f["type"] == "trigger"]
+    if hidden and triggers:
+        rspecs, order = [], []
+        for i, f in enumerate(textlike):
+            if f["path"] not in hidden:
+                continue
+            base, prb = ("", "WWWWWWWW") if f["type"] == "string" else (1, 888)
+            for ri, tr in enumerate(triggers):
+                for k in range(steps):
+                    for tag_, v in (("rb", base), ("rp", prb)):
+                        rspecs.append({"shot": os.path.join(tmp, f"_{tag_}{i}_{ri}_s{k}.png"), "step": k,
+                                       "set": [(f["path"], v, f["type"])], "fire": None, "reveal": tr})
+                order.append((i, f))
+        clir.cases(project, rspecs, "reveals")
+        for i, f in order:
+            for ri, tr in enumerate(triggers):
+                ks = [k for k in range(steps)
+                      if count(diffmask(load(os.path.join(tmp, f"_rb{i}_{ri}_s{k}.png")),
+                                        load(os.path.join(tmp, f"_rp{i}_{ri}_s{k}.png")))) > 0]
+                if ks:
+                    reveal[f["path"]], visible[f["path"]] = tr, ks
+                    hidden.discard(f["path"])
+                    notes[f["path"]] = f"shows only once {tr} fires: tested with it fired"
+                    break
+        # fixed text boxes of revealed fields, mapped with the trigger fired
+        need = {p_: tr for p_, tr in reveal.items() if p_ not in boxes}
+        if bm and need:
+            cmds = []
+            for n_, (p_, tr) in enumerate(need.items()):
+                for k in visible[p_]:
+                    cmds += ["reload", *tr_in(plan), f"advance {settle}"]
+                    if k:
+                        cmds += [f"data step={k}", f"advance {settle}"]
+                    cmds += [fire_cmd(tr), f"advance {settle}", f"screenshot {os.path.join(tmp, f'_rbox{n_}_{k}.png')}"]
+            run_commands(cli, bm_project, cmds, tmp, "reveal boxmap")
+            for n_, (p_, tr) in enumerate(need.items()):
+                for col, fields, tname, sizing in bm:
+                    if p_ not in fields:
+                        continue
+                    for k in visible[p_]:
+                        bb = find_box(load(os.path.join(tmp, f"_rbox{n_}_{k}.png")), col)
+                        if bb:
+                            r = [bb[0], bb[1], bb[2] - 1, bb[3] - 1]
+                            if sizing == "autoHeight":
+                                r[1], r[3] = 0, size[1] - 1
+                            boxes.setdefault(p_, []).append(r)
+    # fields whose pixels in the unclipped copy sit where they never air in the default state
+    offstage = hidden | set(reveal)
 
     # 4. render: transport and baselines again in the engine, then every case, then the
     #    text cases once more in a copy without clipping, to measure overrun
@@ -1378,7 +1480,8 @@ def run(project, cli, out, frames, tmp, plan_path, args):
             ucase.append({"shot": U(f"ucombo{ci}_s{k}"), "set": vals, "step": k, "fire": None})
             aspecs.append({"shot": U(f"acombo{ci}_s{k}"), "set": vals, "step": k, "fire": None})
             for i, f in enumerate(textlike):
-                if k in visible.get(f["path"], [0]) and f["path"] in cb["values"]:
+                # a part that only shows on its own trigger isn't up in a combination: skip it
+                if k in visible.get(f["path"], [0]) and f["path"] in cb["values"] and f["path"] not in offstage:
                     gspecs[i].append({"shot": U(f"gcombo{ci}_s{k}_m{i}"), "set": vals, "step": k, "fire": None})
     try:
         rend.cases(project, case_specs, "orig_cases")
@@ -1597,6 +1700,10 @@ def run(project, cli, out, frames, tmp, plan_path, args):
             # the other texts where they are in THIS layout (a hugging layout moves them as this
             # text grows): every bound text's pixels for these values, minus this text's own
             others = ImageChops.darker(diffmask(load(U(f"uf{tag}")), load(U(f"ga{tag}"))), ImageChops.invert(dm))
+            for j, g in enumerate(textlike):  # minus text that waits out of sight in this state
+                if j != i and g["path"] in offstage and not (reveal.get(f["path"]) and
+                                                             reveal.get(g["path"]) == reveal.get(f["path"])):
+                    others = ImageChops.darker(others, ImageChops.invert(grow(own(j, k))))
             hit = ImageChops.darker(grow(dm), others)
             if count(hit) >= minpx:
                 hb = hit.getbbox()
@@ -1631,6 +1738,12 @@ def run(project, cli, out, frames, tmp, plan_path, args):
                                             "(hidden until another field turns it on?): check it by eye with that field set")
                 else:
                     status, note = "FAIL", "nothing drawn (missing glyphs or a broken bind?)"
+            if f["path"] in hidden and c["value"] != "":  # never on screen: the copies show it where it waits
+                status = "FAIL" if core else "WARN"
+                note = (("font can't draw " + " ".join(core) + "; ") if core else "") + \
+                    ("never shows in the default state, and no trigger shows it (hidden until another field "
+                     "turns it on?), so its fit wasn't measured: check it by eye with it shown")
+                mask = None
             if status == "PASS" and f["type"] == "string" and c["name"] in SHRINK_CASES:
                 key = (f["path"], k)
                 if key not in default_h:
@@ -1669,6 +1782,8 @@ def run(project, cli, out, frames, tmp, plan_path, args):
     PD = "Text padding"
     pad_tol = ov.get("paddingTolerancePx", 3)
     for i, f in enumerate(textlike):
+        if f["path"] in offstage:  # its default ink is measured where it waits, not where it airs
+            continue
         k = visible.get(f["path"], [0])[0]
         fi = next(n_ for n_, g in enumerate(plan["fields"]) if g["path"] == f["path"])
         short = next((c["name"] for c in f["cases"] if c["name"] == "very short"), None)
