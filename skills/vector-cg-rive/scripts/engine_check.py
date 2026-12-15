@@ -180,14 +180,15 @@ def main():
             ap.error(f"{path} doesn't exist: pass the published .riv (build/<name>.riv) or its project folder")
         return path
 
-    if os.path.isdir(a.riv):  # scripts draw nothing on an engine without scripting support, with no warning at LOAD
+    if os.path.isdir(a.riv):  # scripts don't run on an engine without scripting support; older engines don't warn at LOAD
         scripted = sorted({m for root, dirs, files in os.walk(a.riv) if "build" not in root
                            for fn in files if fn.endswith(".rml")
                            for m in re.findall(r"<(ScriptAsset|ScriptedDataConverter|Scripted\w+)\b",
                                                open(os.path.join(root, fn), encoding="utf-8").read())})
         if scripted:
             print(f"  note: the project uses Luau scripts ({', '.join(scripted)}). On an engine without "
-                  "scripting support the whole graphic draws nothing; the file must be published with --publish (signed).")
+                  "scripting support they don't run (we measured the whole graphic going blank); newer engines name them "
+                  "in the load warnings. The file must be published with --publish (signed).")
     a.riv = resolve(a.riv)
     others = []
     for w in a.others:

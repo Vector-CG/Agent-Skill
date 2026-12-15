@@ -78,4 +78,4 @@ Each of these builds clean and still breaks. The full list, with the reasons, is
 - **Layers:** no two layers may key the same property.
 - **Values, not triggers,** for anything that stays on screen. The one exception is In/Out in a memory-map graphic.
 - **Memory map data goes in a global view model.** Image properties of a global need contract 1.9 or later; on an older engine, put image fields on the graphic's own view model.
-- **Luau scripts draw nothing on an engine without scripting support.** The whole graphic is blank, and LOAD gives no warning. Use scripts only when the engine runs them, and publish with `--publish` so they're signed ([contract-rules.md](references/contract-rules.md#luau-scripts)).
+- **Luau scripts don't run on an engine without scripting support.** We measured the whole graphic going blank; newer engines name the scripts in LOAD's `warnings`, older ones give no warning. Use scripts only when the engine runs them, and publish with `--publish` so they're signed ([contract-rules.md](references/contract-rules.md#luau-scripts)).

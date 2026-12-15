@@ -135,7 +135,7 @@ The CLI's captures may look correct for all three, so engine-mode snapshots are 
 | A frame's CPU or GPU time over the frame budget, nothing skipped | **WARN**: the engine absorbed it, but there's no headroom |
 | Average CPU or GPU time over 50% of the budget | **WARN**: little room for anything else |
 
-The thresholds are `performance.warnPct` and `failPct` in the plan. Figures depend on the engine build and the machine. **Sign off on a release engine** (a downloaded release, not a developer's Debug build). A Debug build's CPU times are several times higher, so a WARN there may disappear in a release. The GPU is named on the sheet.
+The thresholds are `performance.warnPct` and `failPct` in the plan. Figures depend on the engine build and the machine. **Sign off on a release engine** (a downloaded release, not a developer's Debug build or a pre-release's `-debug.zip` package). A Debug build's CPU times are several times higher, so a WARN there may disappear in a release. The GPU is named on the sheet.
 
 **CLI mode.** `rive --bench=300` with default data and with all-very-long data gives headless render times on this machine (INFO, indicative only). It is the quick check while building; the engine numbers are the ones that count.
 
