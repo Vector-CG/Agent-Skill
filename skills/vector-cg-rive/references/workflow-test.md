@@ -203,6 +203,8 @@ The layout and data techniques found while building the Sports Talk package (`te
 - **`equal_row` in the CLI:** edges measured at exactly 288 px cards and 40 px gaps. Changing the row's width and gap, and turning it into a column, kept the spacing equal. With plain `NestedArtboard`s all five cards landed on the first.
 - **A real insert** (1672×941, a player with a column of stats): five stat rows, each within 2 px of an equal slot. The line of small stats below has items of different widths, with 35 to 47 px either side of its dividers, so it is an equal-gap row.
 - **Content-width instances (CLI):** `equal_row` with `hug` in place of `fill` kept 40 px between every pair with labels of different lengths.
+- **A full-frame design with 3D elements** (2752×1536, a head-to-head with five stat rows): the rows start 117 to 120 px apart, so they are equal, but widen from 710 to 729 px down the frame, which is the render's camera and not copied.
+- **A mirrored pair (CLI):** a component with converging sides, placed twice with `scaleX="-1"` on the second, drew as an exact mirror pair, with rotated text outside it still readable.
 - **Images per instance (CLI):** a hidden `Image` relaying a flat field into the component (206 forward, 206 with `direction="true"`) drew nothing, while an image held in each card's own nested view model drew correctly, so `equal_row` uses `card1/photo`.
 
 ## Not yet tested

@@ -17,18 +17,21 @@ Go through the image area by area (look at enlarged crops, not only the whole fr
 | **Needs a file** | textures, ribbons and other painted or 3D-rendered artwork | Ask the user for it. Until it arrives, use a plain placeholder of the right size |
 | **Background** | the venue, the floor, the crowd, anything the camera will show | Leave it out: the graphic is keyed over video. An insert's own designed background is part of the graphic ([below](#fullscreen-and-ar-designs)) |
 | **Mock-up label** | the graphic's own name in a corner ("Single Player Stat", "Lower Third v2"), page numbers, notes, dimensions, watermarks | Not part of the design: leave it out, with any bar or line that belongs to it. If it could be a real on-air heading, ask |
-| **Flatten** | anything that looks 3D: boards leaning back, angled outer cards, sides that converge | Discard the perspective and build it front-on ([below](#fullscreen-and-ar-designs)) |
+| **Flatten** | in an AR concept: boards leaning back, angled outer cards, sides that converge | Discard the perspective and build it front-on ([below](#fullscreen-and-ar-designs)) |
+| **3D styling** | in a full-frame design: bevels, metal, glass blocks, frames turned inwards | Part of the look: keep the depth as flat shading, and ask about turned objects ([below](#full-frame-designs-with-3d-elements)) |
+| **Filler detail** | tiny unreadable text, random codes, tick marks | Never copy garbled text. Ask whether to leave it out or what it should say; plain ticks and lines can be built |
 | **Can't be done as drawn** | blur of the video behind glass, reflections of the real scene | Say so, and offer the nearest version ([below](#fullscreen-and-ar-designs)) |
 
 Also note which parts repeat (five player boards are **one** component with five instances), which text is an operator field, and which fonts are used. Ask for the font files: fonts are the biggest source of mismatch.
 
 **Show the user the list and wait for their answer before building.** **Ask about everything you're unsure of,** however small: a question costs one line here, and a wrong guess costs a rebuild. Say what you see and what you'd suggest ("the strip behind the cards looks like part of the venue, so I'd leave it out: is that right?"), so the user can answer quickly. Never settle a doubt silently, and don't treat no answer to one question as a yes.
 
-With a 3D, AR or venue reference, ask how it should apply to the flat graphic wherever the picture doesn't settle it:
+With a 3D or AR reference, ask how it should apply to the flat graphic wherever the picture doesn't settle it:
 
-- Is this a flat insert, or will another system place it in the venue?
+- Is this a full-frame graphic, or will another system place it in the venue?
 - Which parts belong to the graphic, and which to the scene (frames, glass, ribbons, floor logos, lights)?
 - Is this slant or angle part of the style, or the camera's perspective?
+- Should objects that are turned inwards stay at an angle, or face front?
 - Does the depth (bevels, thick edges, shadows, reflections) stay as flat shading, or go?
 - Once flattened, should the layout fill the frame, or keep the size and margins in the picture?
 - Where something in front covers part of the graphic, what is behind it?
@@ -124,14 +127,15 @@ Keep the regions in a file (`--regions regions.json`) and repeat after each roun
 
 ### Fullscreen and AR designs
 
-First decide which kind of design it is, and ask if it isn't obvious:
+First decide which kind of design it is, and ask if it isn't obvious. **Judge by the background, not by whether things look 3D:** a designed background that fills the frame means a full-frame graphic; a real place (a venue, a floor, a crowd) means an AR concept.
 
-| | Insert (fullscreen) | AR concept |
-|---|---|---|
-| **Looks like** | flat and front-on, filling the frame | a 3D object standing in a venue |
-| **Background** | designed: a colour, gradient, stripes. Part of the graphic, so build it and cover the whole frame | the venue. Leave it out and keep the background transparent |
-| **Slants and italics** | style: keep them, and use one angle everywhere | often perspective: see below |
-| **Size and layout** | match the picture | flatten it first |
+| | Flat insert | Full-frame with 3D elements | AR concept |
+|---|---|---|---|
+| **Looks like** | flat and front-on | bevelled, metal or glass objects on a designed background | a 3D object standing in a venue |
+| **Background** | designed, so build it and cover the whole frame | the same | the venue. Leave it out and keep the background transparent |
+| **Depth** | little or none | part of the look: keep it as flat shading | ask |
+| **Slants and angles** | style: keep them, and use one angle everywhere | style, but ask about turned objects | often the camera's perspective: flatten |
+| **Size and layout** | match the picture | match the picture | flatten it first |
 
 A typical **insert** has a player cut-out beside a name and a column of stats:
 
@@ -142,16 +146,32 @@ A typical **insert** has a player cut-out beside a name and a column of stats:
 - **Text outside title safe** (5% in: x 96 to 1824, y 54 to 1026) is common in mock-ups. Point it out and ask whether to move it in.
 - **The name of the graphic in a corner** is a mock-up label, not a heading. Signs: it names the type of graphic rather than telling the viewer something, it sits outside title safe, or it doesn't line up with the rest. Leave it out and say so in the list, or ask if it could be either.
 
+#### Full-frame designs with 3D elements
+
+The depth is designed here, so don't strip it, and don't leave the background out. Rive draws it as flat shading:
+
+- **Bevels and metal:** a lighter and a darker edge shape, gradient fills and strokes, with one light direction for the whole graphic. **Glass blocks** on the graphic's own background: gradient fills, bright edge strokes and a soft highlight. **Glows:** feathered shapes.
+- **Raised text:** a darker copy of the text offset behind it, bound to the same field. Full 3D lettering, such as an event title, is usually a logo: an image field.
+- **Artwork too rich to draw** (brushed metal, lens flares, a busy background): ask for it as a PNG without the text, photos and data, and build those on top.
+- **Repeated rows are still identical.** A rendered mock-up has some camera perspective even when the rows are meant to match: they get slightly wider down the frame, and the top row shows its underside while the bottom row shows its top. Build one row, with one size and one gap.
+- **Objects turned towards the middle** (a frame for each player in a head-to-head): ask which the user wants, and say what each gives:
+  - **Front-on:** the cleanest, and everything lines up.
+  - **Kept at an angle:** draw the frame in `PointsPath` with its sides converging. The photo stays upright, and the name can only be rotated to the plate's angle, not given perspective.
+- **A mirrored pair is one component.** Put the frame artwork in a component and place the second with `scaleX="-1"`. Keep the photo, name and logo outside the mirrored part, or they come out backwards.
+- **Head-to-head data:** the same fields for both sides (`left/name`, `right/name`), with each stat row holding the left value, the label and the right value. Centre the label column on the frame.
+
+#### AR concepts
+
 An **AR concept** shows the finished shot, while the engine outputs a flat 1920×1080 graphic with alpha:
 
 - **Keep the background transparent.** Build only what floats over the picture, and leave the venue, floor and crowd to the camera.
 - **The engine doesn't track a camera.** If the graphic must stay fixed in the venue as the camera moves, another system has to place it. Ask how it will be used.
-- **Discard the perspective.** An AR concept shows objects standing in a venue, seen by a camera: boards lean back, outer cards turn inwards, sides converge, edges show thickness. That comes from the camera in the mock-up, not from the design. An insert graphic is front-on, so build it as if you stood square in front of it:
+- **Discard the perspective.** An AR concept shows objects standing in a venue, seen by a camera: boards lean back, outer cards turn inwards, sides converge, edges show thickness. That comes from the camera in the mock-up, not from the design. Build it as if you stood square in front of it:
   - card and panel sides vertical, tops and bottoms level, text and photos upright;
   - every instance the same size and shape, however it's angled or scaled in the picture;
   - sizes taken from the item closest to front-on (usually the middle one), at its widest part if it tapers.
 - **A slant that is part of the style stays.** If every item has the same slant (a parallelogram bar, angled glass strips), it's a design choice: draw it in the `PointsPath` corners. If the angle changes across the frame, or the sides of one object converge, it's perspective: drop it. If you can't tell, ask the user; don't pick one.
-- **Don't fake 3D in Rive.** Nodes move, rotate and scale, with no skew and no perspective, so photos and text couldn't follow a leaning panel anyway.
+- **Photos and text can't lean.** Rive nodes move, rotate and scale, with no skew and no perspective, so they couldn't follow a leaning board anyway.
 - **Glass:** nothing in the graphic can blur or refract the video behind it. Use a part-transparent gradient fill, a thin bright edge stroke and a soft highlight. `Feather` softens the graphic's own shapes, not the video.
 - **Depth, bevels and shadows:** use gradients, a second offset shape, or a feathered dark shape behind the panel. Rendered metal, cloth and ribbons are images.
 - **Check it over a picture.** Lay an engine snapshot (it has alpha) over a frame of the venue, so the text's legibility over bright areas is tested too.
