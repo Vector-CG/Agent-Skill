@@ -17,7 +17,7 @@ codex plugin marketplace add https://github.com/Vector-CG/Agent-Skill.git
 codex plugin add vector-cg-rive@vector-cg-codex
 ```
 
-This installs the packaged skill and its references, scripts, templates, and examples. Start a new Codex session, then invoke `$vector-cg-rive` or ask for a VECTOR CG graphic. The plugin does not install the Rive CLI or connect an engine; configure the engine and editor MCP servers separately if you want Codex to call them directly.
+This installs the packaged skill and its references, scripts, templates, and examples. Start a new Codex session, then invoke `$vector-cg-rive` or ask for a VECTOR CG graphic. The plugin does not install the Rive CLI or connect an engine; configure the engine's MCP server separately if you want Codex to call it directly.
 
 To use a local checkout instead (for example to try changes), link the whole `skills/vector-cg-rive` directory into Codex's user skills folder. On Windows PowerShell, run from the repository root:
 
@@ -44,14 +44,14 @@ The repo is a plugin marketplace (`.claude-plugin/marketplace.json`) holding one
 /plugin install vector-cg-rive@vector-cg
 ```
 
-Or from a shell: `claude plugin marketplace add Vector-CG/Agent-Skill` (or the full URL, `https://github.com/Vector-CG/Agent-Skill.git`), then `claude plugin install vector-cg-rive@vector-cg`. Append `#<tag>` to the URL to pin a release. `/plugin marketplace update vector-cg` picks up new versions; bump `version` in `.claude-plugin/plugin.json` when you release one. The plugin also registers the two MCP servers in `.mcp.json` (the engine on port 8080, the Rive editor on 9791); they're only used when those programs are running.
+Or from a shell: `claude plugin marketplace add Vector-CG/Agent-Skill` (or the full URL, `https://github.com/Vector-CG/Agent-Skill.git`), then `claude plugin install vector-cg-rive@vector-cg`. Append `#<tag>` to the URL to pin a release. `/plugin marketplace update vector-cg` picks up new versions; bump `version` in `.claude-plugin/plugin.json` when you release one. The plugin also registers the engine's MCP server from `.mcp.json` (port 8080), used only when an engine is running. It doesn't register the Rive editor's MCP: the skill builds with the CLI, even when an editor is open, and only offers to send the finished graphic to the editor (`rive push`).
 
 **By hand.** Copy or link `skills/vector-cg-rive` into a Claude skills folder:
 
 - **for all your projects:** `~/.claude/skills/vector-cg-rive`
 - **for one project:** `<project>/.claude/skills/vector-cg-rive`
 
-Claude picks it up when a request matches the skill's description. To have Claude drive the engine and the Rive editor directly, add the two MCP servers from `.mcp.json` to your project.
+Claude picks it up when a request matches the skill's description. To have Claude drive the engine directly, add the MCP server from `.mcp.json` to your project.
 
 ### Other agents
 
@@ -102,7 +102,7 @@ skills/vector-cg-rive/
   templates/
     lower_third/                 starting project: Main artboard, Hidden/In/Out, Steps, Default instance
   examples/                      one minimal project per layout or data technique, on plain grey shapes
-.mcp.json                        MCP servers for a local engine (port 8080) and the Rive editor (port 9791)
+.mcp.json                        MCP server for a local engine (port 8080)
 ```
 
 ## Requirements

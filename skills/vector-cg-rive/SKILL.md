@@ -1,6 +1,6 @@
 ---
 name: vector-cg-rive
-description: Build, check and hand off broadcast graphics for the VECTOR CG engine as Rive files written in RML with the Rive CLI, no Rive editor needed. Use when asked to create or change a CG graphic, lower third, bug, ticker, scoreboard, topic bar or any .riv for VECTOR CG / Vector-CG; to convert a design into a contract graphic; or to test a .riv against the engine (LOAD / CONTINUE / OUT, fields, memory map, triggers).
+description: Build, check and hand off broadcast graphics for the VECTOR CG engine as Rive files written in RML with the Rive CLI, never through the Rive editor or its MCP tools, even when an editor is open. Use when asked to create or change a CG graphic, lower third, bug, ticker, scoreboard, topic bar or any .riv for VECTOR CG / Vector-CG; to convert a design into a contract graphic; or to test a .riv against the engine (LOAD / CONTINUE / OUT, fields, memory map, triggers).
 ---
 
 # VECTOR CG graphics with the Rive CLI
@@ -28,7 +28,7 @@ This file is the core. Read the specific documents below only when the task need
 | [references/animation-patterns.md](references/animation-patterns.md) | Anything beyond a simple In/Out: sub-elements with their own In/Out, selectable loops, clip wipes and reveals, designing the Out |
 | [references/design-matching.md](references/design-matching.md) | Matching a design image or a reference video (Viz and so on); reviewing an animation frame by frame |
 | [references/video-out.md](references/video-out.md) | The user wants a video: a CLI render, a recording of the engine's output, a file for Slack or the web |
-| [references/editor-round-trip.md](references/editor-round-trip.md) | A designer opens or edits the file in the Rive editor; `rive push` / `rive pull` |
+| [references/editor-round-trip.md](references/editor-round-trip.md) | After hand-off, the user wants the graphic in the Rive editor (`rive push`), or a designer changed it there (`rive pull`) |
 | [references/tooling.md](references/tooling.md) | Before a large graphic (why to write RML by hand, and how to handle repetition without a generator); Windows gotchas (Git Bash vs WSL, ffmpeg, Python) |
 | [references/workflow-test.md](references/workflow-test.md) | What has been verified in the CLI and in the engine, and what is still untested |
 
@@ -56,6 +56,8 @@ Both engine scripts read `/api/status` first and exit before sending anything if
 
 **Write the RML yourself.** Don't build Python or other tools that generate or rewrite the graphic's `.rml` for you. The RML is the source that designers, `rive pull` and the next agent all work from, and a generator overwrites their changes. Scripts are fine for testing, capture and video. See [tooling.md](references/tooling.md).
 
+**Build with the Rive CLI, never the Rive editor.** When a Rive editor is open, its MCP tools (the `RiveEditor` server on port 9791: `set_property_values`, `animation_editor`, `viewmodel_editor`, `capture_artboard` and the rest) may be available to you. Don't use them to create, change, inspect or test a graphic, even if they look quicker. They reach less than the CLI, a change made there isn't in the RML, and the tests and the engine check run on the CLI's build. Every step below uses the CLI. The editor comes in only at step 8, if the user asks for it.
+
 1. **Start from the template.** Copy `templates/lower_third/` to a new project, rename `name:` in `rive.yaml`, keep its skeleton (`Main` artboard and state machine; a component artboard with layers `Main` (Hidden/In/Out) and `Steps`; a view model with instance `Default`), and change the art, fields and timelines.
 2. **Compile and inspect** after every edit: `rive <dir> --verify`, then `rive inspect <dir> --summary` ("problems" must be empty).
 3. **Rehearse the transport headlessly** with `--screenshot`, `--data` and `--advance` (cued, In, each step, Out), and look at every PNG.
@@ -63,6 +65,7 @@ Both engine scripts read `/api/status` first and exit before sending anything if
 5. **Publish:** `rive <dir> --publish` writes `build/<name>.riv`.
 6. **Prove it in the engine:** `python <skill-dir>/scripts/engine_check.py <dir>/build/<name>.riv`, then open the step PNGs and look at them.
 7. **Hand-off:** run the checklist in `RIVE_GRAPHICS_GUIDE.md` §8. Give the user the contact sheet, the verdict and any failures or warnings.
+8. **Offer the editor:** ask whether they want the graphic in the Rive editor. Only if they say yes, send it with `rive push` and follow [editor-round-trip.md](references/editor-round-trip.md). Changes still go into the RML; a designer's edits come back with `rive pull`.
 
 Commands and details for steps 2–7 are in [testing.md](references/testing.md).
 

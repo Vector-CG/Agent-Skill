@@ -1,6 +1,5 @@
 {
   "mcpServers": {
-    "VectorCG": { "type": "http", "url": "http://127.0.0.1:8080/mcp" },
-        "RiveEditor": { "type": "http", "url": "http://127.0.0.1:9791/mcp" }
+    "VectorCG": { "type": "http", "url": "http://127.0.0.1:8080/mcp" }
   }
 }
