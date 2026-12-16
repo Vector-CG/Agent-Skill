@@ -54,6 +54,8 @@ Both engine scripts read `/api/status` first and exit before sending anything if
 
 ## Workflow
 
+**If you're unsure, ask the user. Don't guess.** This covers anything the request, the design or the docs don't settle: what an element is, whether it belongs in the graphic, how a 3D or AR reference should look as a flat graphic, which text is an operator field, how it goes In and Out, what happens with long or missing data. Look in the docs first for technical questions, then ask the rest together, before building, each with what you see and what you'd suggest. If a doubt comes up mid-build, stop and ask then; don't bury a guess in the hand-off.
+
 **Write the RML yourself.** Don't build Python or other tools that generate or rewrite the graphic's `.rml` for you. The RML is the source that designers, `rive pull` and the next agent all work from, and a generator overwrites their changes. Scripts are fine for testing, capture and video. See [tooling.md](references/tooling.md).
 
 **Build with the Rive CLI, never the Rive editor.** When a Rive editor is open, its MCP tools (the `RiveEditor` server on port 9791: `set_property_values`, `animation_editor`, `viewmodel_editor`, `capture_artboard` and the rest) may be available to you. Don't use them to create, change, inspect or test a graphic, even if they look quicker. They reach less than the CLI, a change made there isn't in the RML, and the tests and the engine check run on the CLI's build. Every step below uses the CLI. The editor comes in only at step 8, if the user asks for it.

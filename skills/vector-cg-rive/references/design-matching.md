@@ -15,13 +15,25 @@ Go through the image area by area (look at enlarged crops, not only the whole fr
 | **Build** | panels, plates, bars, strokes, gradients, text | Draw it in RML |
 | **Image field** | player headshots, team logos, company and sponsor logos, flags | A placeholder image in a fitted slot, with a field so the operator can change it ([below](#headshots-and-logos-are-image-fields)). **Never remake a logo or a person from Rive shapes** |
 | **Needs a file** | textures, ribbons and other painted or 3D-rendered artwork | Ask the user for it. Until it arrives, use a plain placeholder of the right size |
-| **Background** | the venue, the floor, the crowd, anything the camera will show | Leave it out: the graphic is keyed over video |
+| **Background** | the venue, the floor, the crowd, anything the camera will show | Leave it out: the graphic is keyed over video. An insert's own designed background is part of the graphic ([below](#fullscreen-and-ar-designs)) |
+| **Mock-up label** | the graphic's own name in a corner ("Single Player Stat", "Lower Third v2"), page numbers, notes, dimensions, watermarks | Not part of the design: leave it out, with any bar or line that belongs to it. If it could be a real on-air heading, ask |
 | **Flatten** | anything that looks 3D: boards leaning back, angled outer cards, sides that converge | Discard the perspective and build it front-on ([below](#fullscreen-and-ar-designs)) |
 | **Can't be done as drawn** | blur of the video behind glass, reflections of the real scene | Say so, and offer the nearest version ([below](#fullscreen-and-ar-designs)) |
 
 Also note which parts repeat (five player boards are **one** component with five instances), which text is an operator field, and which fonts are used. Ask for the font files: fonts are the biggest source of mismatch.
 
-**Show the user the list and wait for their answer before building.** Include your guess for anything unclear ("the strip behind the cards looks like part of the venue, so I'd leave it out"). A wrong guess costs one line here and a rebuild later. If a generated or sketched design is inconsistent (cards that differ by a few pixels, an uneven gap), treat that as drawing noise, not as something to copy.
+**Show the user the list and wait for their answer before building.** **Ask about everything you're unsure of,** however small: a question costs one line here, and a wrong guess costs a rebuild. Say what you see and what you'd suggest ("the strip behind the cards looks like part of the venue, so I'd leave it out: is that right?"), so the user can answer quickly. Never settle a doubt silently, and don't treat no answer to one question as a yes.
+
+With a 3D, AR or venue reference, ask how it should apply to the flat graphic wherever the picture doesn't settle it:
+
+- Is this a flat insert, or will another system place it in the venue?
+- Which parts belong to the graphic, and which to the scene (frames, glass, ribbons, floor logos, lights)?
+- Is this slant or angle part of the style, or the camera's perspective?
+- Does the depth (bevels, thick edges, shadows, reflections) stay as flat shading, or go?
+- Once flattened, should the layout fill the frame, or keep the size and margins in the picture?
+- Where something in front covers part of the graphic, what is behind it?
+
+Ask again if a new doubt comes up while measuring, building or comparing. If a generated or sketched design is inconsistent (cards that differ by a few pixels, an uneven gap), treat that as drawing noise, not as something to copy.
 
 ### 2. Measure it, in output pixels
 
@@ -60,6 +72,8 @@ Round to sensible values. Two elements 2 px apart in the image are almost certai
 
    It prints the one size and the one gap. `--measured` (rough starts, optional) shows how far each is from its equal slot. A few pixels of scatter confirms the row is equal.
 3. Build it as a layout row that shares the space, so the items can't drift: [Rows and columns](layout-recipes.md#rows-and-columns-equal-spacing).
+
+**Items of different widths get equal gaps, not equal widths.** In a line of short stats with dividers (`STL 1 | BLK 0 | TO 2`), each item is as wide as its text and the space between neighbours is constant, with each divider in the middle of its space. Build it as a row of `hug` items with one gap, never as fixed x positions, because the text changes.
 
 The same goes inside the items: the number, rule and name sit at the same place in every card, because the card is one component. If the row is centred on the frame, make its left and right margins equal too.
 
@@ -110,15 +124,33 @@ Keep the regions in a file (`--regions regions.json`) and repeat after each roun
 
 ### Fullscreen and AR designs
 
-Mock-ups of fullscreen and AR graphics usually show the finished shot: a 3D render in a venue. The engine outputs a flat 1920×1080 graphic with alpha.
+First decide which kind of design it is, and ask if it isn't obvious:
 
-- **Keep the background transparent.** Build only what floats over the picture, and leave the venue, floor and crowd to the camera. If it's a true fullscreen with its own background, the user should say so, and supply the background.
+| | Insert (fullscreen) | AR concept |
+|---|---|---|
+| **Looks like** | flat and front-on, filling the frame | a 3D object standing in a venue |
+| **Background** | designed: a colour, gradient, stripes. Part of the graphic, so build it and cover the whole frame | the venue. Leave it out and keep the background transparent |
+| **Slants and italics** | style: keep them, and use one angle everywhere | often perspective: see below |
+| **Size and layout** | match the picture | flatten it first |
+
+A typical **insert** has a player cut-out beside a name and a column of stats:
+
+- **Stat rows** are instances of one component (label, value), in an equal column. A second line of small stats is its own component, in an equal-gap row.
+- **A cut-out that breaks out of its panel** is an image field in a slot of its own, larger than the panel and above it in the draw order. Don't clip it to the panel. A shadow under the feet depends on the pose, so it belongs in the supplied image.
+- **A faint team logo in a panel** is a logo image field too, at low opacity. A one-colour version needs its own file: ask for it.
+- **Team colours** come from a few colour fields, if the graphic is used for more than one team.
+- **Text outside title safe** (5% in: x 96 to 1824, y 54 to 1026) is common in mock-ups. Point it out and ask whether to move it in.
+- **The name of the graphic in a corner** is a mock-up label, not a heading. Signs: it names the type of graphic rather than telling the viewer something, it sits outside title safe, or it doesn't line up with the rest. Leave it out and say so in the list, or ask if it could be either.
+
+An **AR concept** shows the finished shot, while the engine outputs a flat 1920×1080 graphic with alpha:
+
+- **Keep the background transparent.** Build only what floats over the picture, and leave the venue, floor and crowd to the camera.
 - **The engine doesn't track a camera.** If the graphic must stay fixed in the venue as the camera moves, another system has to place it. Ask how it will be used.
 - **Discard the perspective.** An AR concept shows objects standing in a venue, seen by a camera: boards lean back, outer cards turn inwards, sides converge, edges show thickness. That comes from the camera in the mock-up, not from the design. An insert graphic is front-on, so build it as if you stood square in front of it:
   - card and panel sides vertical, tops and bottoms level, text and photos upright;
   - every instance the same size and shape, however it's angled or scaled in the picture;
   - sizes taken from the item closest to front-on (usually the middle one), at its widest part if it tapers.
-- **A slant that is part of the style stays.** If every item has the same slant (a parallelogram bar, angled glass strips), it's a design choice: draw it in the `PointsPath` corners. If the angle changes across the frame, or the sides of one object converge, it's perspective: drop it. Ask if you can't tell.
+- **A slant that is part of the style stays.** If every item has the same slant (a parallelogram bar, angled glass strips), it's a design choice: draw it in the `PointsPath` corners. If the angle changes across the frame, or the sides of one object converge, it's perspective: drop it. If you can't tell, ask the user; don't pick one.
 - **Don't fake 3D in Rive.** Nodes move, rotate and scale, with no skew and no perspective, so photos and text couldn't follow a leaning panel anyway.
 - **Glass:** nothing in the graphic can blur or refract the video behind it. Use a part-transparent gradient fill, a thin bright edge stroke and a soft highlight. `Feather` softens the graphic's own shapes, not the video.
 - **Depth, bevels and shadows:** use gradients, a second offset shape, or a feathered dark shape behind the panel. Rendered metal, cloth and ribbons are images.

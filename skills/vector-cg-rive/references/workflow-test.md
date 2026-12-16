@@ -201,6 +201,8 @@ The layout and data techniques found while building the Sports Talk package (`te
 - **Known offsets:** a design with five cards on a noisy background, against a render on the CLI's dark backdrop with cards moved by +7, −18/+12 and −5 px and one 9 px too wide. `compare` reported every offset exactly, and the untouched card as 0. A card moved 40 px, past the 24 px search range, came back "unclear", not as a number.
 - **A real mock-up** (2752×1536, a five-card lineup in a venue): `edges` put the five name plates' left edges 305 to 311 px apart. One equal step between the outer two fits the others within 3 px.
 - **`equal_row` in the CLI:** edges measured at exactly 288 px cards and 40 px gaps. Changing the row's width and gap, and turning it into a column, kept the spacing equal. With plain `NestedArtboard`s all five cards landed on the first.
+- **A real insert** (1672×941, a player with a column of stats): five stat rows, each within 2 px of an equal slot. The line of small stats below has items of different widths, with 35 to 47 px either side of its dividers, so it is an equal-gap row.
+- **Content-width instances (CLI):** `equal_row` with `hug` in place of `fill` kept 40 px between every pair with labels of different lengths.
 - **Images per instance (CLI):** a hidden `Image` relaying a flat field into the component (206 forward, 206 with `direction="true"`) drew nothing, while an image held in each card's own nested view model drew correctly, so `equal_row` uses `card1/photo`.
 
 ## Not yet tested
