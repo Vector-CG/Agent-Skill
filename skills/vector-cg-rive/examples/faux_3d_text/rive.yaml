@@ -1,0 +1,5 @@
+name: faux_3d_text
+main: Main
+logs:
+  file: build/rive.log
+  problems: build/problems.log

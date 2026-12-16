@@ -6,7 +6,7 @@ One small Rive CLI project per technique, each showing that technique on plain g
 rive examples/hug_panel --data=label="A MUCH LONGER LABEL THAT HITS THE CAP" --screenshot=build/long.png
 ```
 
-Every example builds clean and has been rendered in the CLI, and all but `equal_row` have been loaded in the engine (contract 1.10). Each has the contract names (`Main`, `Default`, `onAir`, `step`) so it loads in the engine, but none has an In or Out: it shows at once. So `graphic_test.py` FAILs their transport checks (something shows when cued and after the Out), and the examples without a text cap fail its overrun checks on very long text. That's expected: they aren't finished graphics.
+Every example builds clean and has been rendered in the CLI and loaded in the engine (contract 1.10). Each has the contract names (`Main`, `Default`, `onAir`, `step`) so it loads in the engine, but none has an In or Out: it shows at once. So `graphic_test.py` FAILs their transport checks (something shows when cued and after the Out), and the examples without a text cap fail its overrun checks on very long text. That's expected: they aren't finished graphics.
 
 | Example | Technique | Recipe |
 |---|---|---|
@@ -14,6 +14,10 @@ Every example builds clean and has been rendered in the CLI, and all but `equal_
 | [hug_panel](hug_panel/main.rml) | A panel that grows with its text up to a cap, then the text shrinks | [layout](../references/layout-recipes.md#a-panel-that-grows-with-its-text) |
 | [wrap_two_lines](wrap_two_lines/main.rml) | Long text wraps to a second line before it shrinks | [layout](../references/layout-recipes.md#wrap-to-two-lines-instead-of-shrinking) |
 | [pinned_layouts](pinned_layouts/main.rml) | Layout boxes pinned with absolute positions instead of flowing side by side | [layout](../references/layout-recipes.md#basics-layout-boxes-in-rml) |
+| [stat_line](stat_line/main.rml) | A line of small stats as wide as their text, with equal gaps and centred dividers | [layout](../references/layout-recipes.md#rows-and-columns-equal-spacing) |
+| [cutout_in_frame](cutout_in_frame/main.rml) | A player cut-out whose head breaks out over the top of a frame that cuts off the body | [design](../references/design-matching.md#fullscreen-and-ar-designs) |
+| [head_to_head](head_to_head/main.rml) | Two angled frames from one mirrored component, with the photo and name at the same angle, and between them a list of stats, any number, each with a highlight (one value or the whole line) and an optional drop line that moves the stats below it down | [design](../references/design-matching.md#full-frame-designs-with-3d-elements) |
+| [faux_3d_text](faux_3d_text/main.rml) | Raised, metallic text on one field: gradient face, depth copies, soft shadow, scaled as one when the text is long | [design](../references/design-matching.md#full-frame-designs-with-3d-elements) |
 | [switch_corner](switch_corner/main.rml) | A pose keys `layoutAlignmentType` to move a growing panel to the other side | [layout](../references/layout-recipes.md#switch-corner-or-size-with-a-pose) |
 | [fit_image](fit_image/main.rml) | A replaceable image fitted (`contain`) in a fixed slot | [layout](../references/layout-recipes.md#fit-a-replaceable-image) |
 | [memory_map_image](memory_map_image/main.rml) | The same, from a global image set through the memory map (contract 1.9+) | [layout](../references/layout-recipes.md#fit-a-replaceable-image) |
@@ -26,7 +30,7 @@ Every example builds clean and has been rendered in the CLI, and all but `equal_
 | [item_per_step](item_per_step/main.rml) | One list item per step; `stepCount` computed from the list | [data](../references/data-recipes.md#one-item-per-step-and-stepcount-from-the-list) |
 | [count_flagged](count_flagged/main.rml) | Count the flagged items of a list without scripts | [data](../references/data-recipes.md#count-the-flagged-items) |
 
-Shared files: `_fonts/Montserrat.ttf` (SIL Open Font License, `_fonts/OFL.txt`) and neutral test cards in `_images/` (`card_16x9.png`, `card_3x4.png`, and `empty.png`, a 1 × 1 transparent default for image fields). The projects reference them with `../_fonts/…` and `../_images/…`; the CLI embeds them when it publishes.
+Shared files: `_fonts/Montserrat.ttf` (SIL Open Font License, `_fonts/OFL.txt`) and neutral test cards in `_images/` (`card_16x9.png`, `card_3x4.png`, the silhouette `cutout_3x4.png`, and `empty.png`, a 1 × 1 transparent default for image fields). The projects reference them with `../_fonts/…` and `../_images/…`; the CLI embeds them when it publishes.
 
 **Images in the CLI:** `--data` can't set an image field. To see another picture, point the `ImageAsset`'s `file` at it in a copy. In the engine, send it as a data URI (`"picture": "data:image/png;base64,…"`).
 

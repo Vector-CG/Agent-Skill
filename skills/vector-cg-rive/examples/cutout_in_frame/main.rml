@@ -1,0 +1,101 @@
+<Rive version="1" kind="fragment">
+    <!-- CUT-OUT IN A FRAME: a player photo whose head breaks out over the top of the frame, while the
+         body is cut off by the frame's sides and bottom.
+         - Front to back: name plate, photo, frame. The photo is in front of the WHOLE frame, so
+           the head covers the top border. What keeps the body inside is the clip.
+         - The clip is its own shape with no paint: it follows the frame's inner sides and bottom
+           (corners included) and is open at the top, running up to y 0. A clip the same shape as
+           the frame would cut the head off; no clip would let the shoulders spill over the sides.
+         - The border is a larger shape behind the inner panel, not a stroke, so its inner edge is
+           exactly the clip's edge and the photo stops where the border starts.
+         - The photo is an image field in a fixed slot that is taller and wider than the frame:
+           fit="contain" so nothing is distorted, alignmentY="1" so it stands on the slot's
+           bottom edge whatever its height.
+         - Photos must be cut-outs (transparent background) with the same framing, or heads come
+           out at different heights. The placeholder is 600 x 800.
+         - For several players, make this a component and give each its own photo (equal_row).
+         Set it on the engine: {"photo": "data:image/png;base64,..."} -->
+    <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
+    <ImageAsset file="../_images/cutout_3x4.png" name="Cut-out Placeholder" id="1:91"/>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyString name="name" id="1:12"/>
+        <ViewModelPropertyAssetImage name="photo" id="1:13"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceString propertyValue="SURNAME" viewModelPropertyId="1:12"/>
+            <ViewModelInstanceAssetImage propertyValue="1:91" viewModelPropertyId="1:13"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <!-- Name plate: in front of the photo. -->
+        <Text x="760" y="800" sizingValue="fixed" width="400" height="80" alignValue="center" verticalAlignValue="middle" wrapValue="noWrap" overflowValue="fitFontSize" name="Name" id="2:10">
+            <TextStylePaint fontSize="56" fontAssetId="1:90" id="2:11">
+                <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                <TextStyleAxis tag="2003265652" axisValue="800"/>
+            </TextStylePaint>
+            <TextValueRun styleId="2:11" text="SURNAME">
+                <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+            </TextValueRun>
+        </Text>
+        <Shape name="Name Plate" id="2:12">
+            <PointsPath isClosed="true">
+                <StraightVertex x="740" y="780"/><StraightVertex x="1180" y="780"/>
+                <StraightVertex x="1180" y="860"/><StraightVertex x="1140" y="900"/>
+                <StraightVertex x="780" y="900"/><StraightVertex x="740" y="860"/>
+            </PointsPath>
+            <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+        </Shape>
+        <!-- Photo: clipped at the sides and bottom, free at the top. -->
+        <Node name="Photo" id="2:20">
+            <ClippingShape sourceId="2:30" name="Clip"/>
+            <LayoutComponent width="600" height="800" styleId="2:22" name="Photo Slot" id="2:21">
+                <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" layoutAlignmentType="bottomCenter"
+                                      positionTypeValue="absolute" positionLeft="660" positionLeftUnitsValue="points"
+                                      positionTop="100" positionTopUnitsValue="points" name="Photo Slot Style" id="2:22"/>
+                <Image assetId="1:91" fit="contain" alignmentY="1" name="Image" id="2:23">
+                    <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="fill"/>
+                    <DataBindContext sourcePathIds="1:1-1:13" propertyKey="206"/>
+                </Image>
+            </LayoutComponent>
+        </Node>
+        <!-- The clip: the panel's sides and bottom, carried up to the top of the screen. No paint. -->
+        <Shape name="Clip Open At Top" id="2:30">
+            <PointsPath isClosed="true">
+                <StraightVertex x="740" y="0"/><StraightVertex x="1180" y="0"/>
+                <StraightVertex x="1180" y="860"/><StraightVertex x="1140" y="900"/>
+                <StraightVertex x="780" y="900"/><StraightVertex x="740" y="860"/>
+            </PointsPath>
+        </Shape>
+        <!-- Frame: inner panel over a larger border shape (12 px all round). -->
+        <Shape name="Panel" id="2:40">
+            <PointsPath isClosed="true">
+                <StraightVertex x="780" y="260"/><StraightVertex x="1140" y="260"/>
+                <StraightVertex x="1180" y="300"/><StraightVertex x="1180" y="860"/>
+                <StraightVertex x="1140" y="900"/><StraightVertex x="780" y="900"/>
+                <StraightVertex x="740" y="860"/><StraightVertex x="740" y="300"/>
+            </PointsPath>
+            <Fill><SolidColor colorValue="FF5A5A5A"/></Fill>
+        </Shape>
+        <Shape name="Border" id="2:41">
+            <PointsPath isClosed="true">
+                <StraightVertex x="775" y="248"/><StraightVertex x="1145" y="248"/>
+                <StraightVertex x="1192" y="295"/><StraightVertex x="1192" y="865"/>
+                <StraightVertex x="1145" y="912"/><StraightVertex x="775" y="912"/>
+                <StraightVertex x="728" y="865"/><StraightVertex x="728" y="295"/>
+            </PointsPath>
+            <Fill><SolidColor colorValue="FFBEBEBE"/></Fill>
+        </Shape>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+</Rive>

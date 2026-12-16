@@ -36,7 +36,7 @@ The detail behind workflow steps 2–7 in SKILL.md: commands, what each check do
    python <skill-dir>/scripts/engine_check.py <dir>/build/<name>.riv --in-trigger Bout/in --out-trigger Bout/out --update '{"Bout/leftName":"WOJCIECHOWSKA"}'
    python <skill-dir>/scripts/engine_check.py <dir> --layer 6 --with <other dir>@4 --memory-map '{"Brand/accent":"#FF3366","Brand/logo":{"image":"@logo.png"}}'
    ```
-   The first argument is the `.riv` or its project folder (then `build/<name>.riv` is used). `--update` keys with a `/` are memory map keys; the rest are fields.
+   The first argument is the `.riv` or its project folder (then `build/<name>.riv` is used). `--update` names that the graphic lists as fields are fields, nested ones included (`card1/photo`); any other name with a `/` is a memory map key.
    It sends the file to the engine as bytes (nothing is copied into the graphics folder), runs `describe` (contract checks, fields, memory map keys), LOADs, snapshots cued / In midway / every step / Out / the second In, checks cued and Out are fully transparent (alpha 0) and steps show something, then unloads. PNGs and `report.json` go to `<dir>/build/engine_check/`. **Open the step PNGs and look at them**: the script checks transparency, not design.
    - **Text draws:** at each step it sets every string field to a probe value and back. A field that changes nothing at any step FAILs. That catches text that doesn't draw in the engine though it does in the CLI (a referenced font, which the engine can't load), or a broken bind. `--no-text-check` skips it.
    - **A longer list on air:** after `--update`, it reads `stepCount` again and CONTINUEs through any new steps before the Out.

@@ -2,7 +2,7 @@
 
 How to make panels, text and pictures size themselves from the data, with Rive layout rather than binds or scripts.
 
-Each recipe has a minimal project in [`examples/`](../examples/). It shows that one technique on plain grey shapes, with no look to copy. Build the example, change its fields, and read its header comment before you use the technique in a graphic. Every example has been rendered in the CLI, and all but `equal_row` (CLI only so far) loaded in the engine (contract 1.10).
+Each recipe has a minimal project in [`examples/`](../examples/). It shows that one technique on plain grey shapes, with no look to copy. Build the example, change its fields, and read its header comment before you use the technique in a graphic. Every example has been rendered in the CLI and loaded in the engine (contract 1.10).
 
 ## Contents
 
@@ -35,7 +35,7 @@ Matching items in a row or column (cards, stats, sponsor slots, table rows) get 
 - **The row** is one fixed `LayoutComponent`: its position, size and `gapHorizontal` (+ `gapHorizontalUnitsValue="points"`) are the only numbers. A column uses `flexDirectionValue="column"` and `gapVertical`.
 - **Each item** is a `NestedArtboardLayout` of the same component, with `instanceWidthScaleType="fill"` and `instanceHeightScaleType="fill"`. A plain `NestedArtboard` takes no part in the row: all five land on top of each other. Items are always instances of one component, never copies of its shapes.
 - **What differs is data:** one nested view model per item, named without a leading `_` (`card1`), so the engine lists `card1/label` and `card1/photo` as fields. Use this for images, which the [text relay](data-recipes.md#flat-fields-into-a-reused-component) doesn't carry.
-- **Items as wide as their text** (a line of small stats): `instanceWidthScaleType="hug"`, with `hug` on the component artboard's own style and on its text. The widths differ and the gap stays equal.
+- **Items as wide as their text** (a line of small stats): `instanceWidthScaleType="hug"`, with `hug` on the component artboard's own style and on its text. The widths differ and the gap stays equal. Dividers are items of the same row, so each sits in the middle of its gap. Example: [`stat_line`](../examples/stat_line/main.rml).
 - **Item width** (with `fill`) = (row width + gap) / count − gap. Pick a row width and gap that make it a whole number; `design_compare.py slots` does the sum.
 - **Inside the component,** size the children from the artboard (`fill`, padding), so they follow the slot.
 - **Moving one item** (a staggered In): animate inside the component, or the item's own child, not its place in the row.

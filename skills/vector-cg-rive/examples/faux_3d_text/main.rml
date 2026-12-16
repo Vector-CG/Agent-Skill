@@ -1,0 +1,136 @@
+<Rive version="1" kind="fragment">
+    <!-- FAUX 3D TEXT: raised, metallic text that the operator can still change.
+         - It is a stack of Text objects bound to ONE field. The first declared child paints on
+           top, so the order here is front to back:
+             Face     a vertical LinearGradient with a hard step near the middle (two stops at
+                      0.50 and 0.52), which reads as metal, and a thin light Stroke as the edge
+             Depth    darker copies, each 2 px further down and right. More copies, or bigger
+                      offsets, make it deeper; past 2 px a step the edge starts to look like stairs
+             Shadow   a black copy with a Feather, offset further. A feathered Fill needs
+                      fillRule="clockwise"
+         - Every copy has the same font size, origin and bind, and only x/y differ.
+         - LONG TEXT: the whole stack is scaled, not the font size. The face reports its width
+           (computedWidth, key 810, reverse-bound into the hidden _w), and the Fit node's scaleX and
+           scaleY (keys 16 and 17) are bound to min(1, 1000 / _w): full size up to 1000 wide, then
+           smaller. Don't use fitFontSize here: it shrinks the letters but not the gradient or the
+           offsets, so a long name loses its metal look and its depth comes out too heavy.
+         - The gradient runs in the text's own space, down from the top of its line: 40 to 160 covers
+           these capitals at font size 150. Re-tune it when the font or the size changes.
+         - One light direction: light edge on top, depth and shadow down and right. Use the same
+           direction for every raised object in the graphic.
+         - To animate it, key the "Raised Text" node, never the copies or Fit (its scale is bound).
+         - It can't do sculpted, faceted letters. Those need artwork: an image.
+         Try: rive . "--data=name=A MUCH LONGER NAME" -->
+    <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyString name="name" id="1:12"/>
+        <ViewModelPropertyNumber name="_w" id="1:13"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceString propertyValue="SURNAME" viewModelPropertyId="1:12"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:13"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <!-- min(1, 1000 / max(1, input)) -->
+    <DataConverterFormula name="Fit To 1000" id="1:50">
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenValue operationValue="1000"/>
+        <FormulaTokenOperation operationType="divide"/>
+        <FormulaTokenFunction functionType="max"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenInput/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <Node x="960" y="540" name="Raised Text" id="2:1">
+        <Node name="Fit" id="2:2">
+            <DataBindContext sourcePathIds="1:1-1:13" propertyKey="16" converterId="1:50"/>
+            <DataBindContext sourcePathIds="1:1-1:13" propertyKey="17" converterId="1:50"/>
+            <Text originX="0.5" originY="0.5" wrapValue="noWrap" name="Face" id="2:10">
+                <DataBindContext sourcePathIds="1:1-1:13" propertyKey="810" direction="true"/>
+                <TextStylePaint fontSize="150" fontAssetId="1:90" id="2:11">
+                    <Stroke thickness="3"><SolidColor colorValue="FFFFFFFF"/></Stroke>
+                    <Fill>
+                        <LinearGradient startX="0" startY="40" endX="0" endY="160">
+                            <GradientStop colorValue="FFFFFFFF" position="0"/>
+                            <GradientStop colorValue="FFCCCCCC" position="0.5"/>
+                            <GradientStop colorValue="FF969696" position="0.52"/>
+                            <GradientStop colorValue="FFE6E6E6" position="1"/>
+                        </LinearGradient>
+                    </Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="900"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:11" text="SURNAME">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+            <Text x="2" y="2" originX="0.5" originY="0.5" wrapValue="noWrap" name="Depth 1" id="2:20">
+                <TextStylePaint fontSize="150" fontAssetId="1:90" id="2:21">
+                    <Fill><SolidColor colorValue="FF5C5C5C"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="900"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:21" text="SURNAME">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+            <Text x="4" y="4" originX="0.5" originY="0.5" wrapValue="noWrap" name="Depth 2" id="2:30">
+                <TextStylePaint fontSize="150" fontAssetId="1:90" id="2:31">
+                    <Fill><SolidColor colorValue="FF5C5C5C"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="900"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:31" text="SURNAME">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+            <Text x="6" y="6" originX="0.5" originY="0.5" wrapValue="noWrap" name="Depth 3" id="2:40">
+                <TextStylePaint fontSize="150" fontAssetId="1:90" id="2:41">
+                    <Fill><SolidColor colorValue="FF5C5C5C"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="900"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:41" text="SURNAME">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+            <Text x="8" y="8" originX="0.5" originY="0.5" wrapValue="noWrap" name="Depth 4" id="2:50">
+                <TextStylePaint fontSize="150" fontAssetId="1:90" id="2:51">
+                    <Fill><SolidColor colorValue="FF5C5C5C"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="900"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:51" text="SURNAME">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+            <Text x="14" y="18" originX="0.5" originY="0.5" wrapValue="noWrap" name="Shadow" id="2:60">
+                <TextStylePaint fontSize="150" fontAssetId="1:90" id="2:61">
+                    <Fill fillRule="clockwise"><SolidColor colorValue="C0000000"/><Feather strength="24"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="900"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:61" text="SURNAME">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+        </Node>
+        </Node>
+        <!-- A plain panel, so the shadow has something to fall on. -->
+        <Shape x="960" y="540" name="Panel" id="2:70">
+            <Rectangle width="1160" height="300"/>
+            <Fill><SolidColor colorValue="FF7A7A7A"/></Fill>
+        </Shape>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+</Rive>

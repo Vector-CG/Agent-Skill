@@ -11,8 +11,9 @@ Trigger map: for a graphic taken in and out by triggers instead of onAir (a memo
 score graphic), --in-trigger / --out-trigger name them: a memory map key ("Bout/in", fired with
 PATCH /api/memory-map) or a trigger field of the graphic's view model ("show", fired with FIRE).
 The In is then CONTINUE plus the In trigger (CONTINUE only so the engine's step counter works;
-the graphic should ignore onAir), and the Out is the Out trigger plus OUT. --update keys with a
-"/" go to the memory map, the rest are fields.
+the graphic should ignore onAir), and the Out is the Out trigger plus OUT. --update and
+trigger names the graphic lists as fields, nested ones too ("card1/photo"), are fields; any other
+name with a "/" is a memory map key.
 
 Packages: --layer runs the graphic on that layer (default: the engine's default layer).
 --with <file.riv or project dir>@<layer> (repeatable) loads another graphic on another layer and
@@ -255,9 +256,15 @@ def main():
 
     restore_mm = {}  # memory map keys this run wrote, and what they held before (None = absent)
 
+    own_fields = set()  # the graphic's fields by path, nested ones included ("card1/photo")
+
+    def is_memory_map(name):
+        return "/" in name and name not in own_fields
+
     def fire(name):
-        name = name[8:] if name.startswith("globals/") else name
-        if "/" in name:
+        forced = name.startswith("globals/")
+        name = name[8:] if forced else name
+        if forced or is_memory_map(name):
             st, r = call(api, "PATCH", "/memory-map", {name: True})
         else:
             st, r = call(api, "POST", G + "/fire", {"field": name})
@@ -314,6 +321,7 @@ def main():
     report["describe"] = g
     check("contract graphic (artboard Main)", g.get("contract"), "plays as a plain file" if not g.get("contract") else "")
     check("no load warnings", not g.get("warnings"), "; ".join(g.get("warnings") or []))
+    own_fields.update(f["name"] for f in g.get("fields", []))
     print("  fields:   " + ", ".join(f"{f['name']}:{f['type']}" for f in g.get("fields", [])))
     if g.get("memoryMap"):
         print("  memory map keys: " + ", ".join(f"{f['name']}:{f['type']}" for f in g["memoryMap"]))
@@ -398,8 +406,8 @@ def main():
     # 6. update on air
     if a.update:
         upd = json.loads(a.update)
-        mm = {k: v for k, v in upd.items() if "/" in k}
-        fl = {k: v for k, v in upd.items() if "/" not in k}
+        mm = {k: v for k, v in upd.items() if is_memory_map(k)}
+        fl = {k: v for k, v in upd.items() if k not in mm}
         if fl:
             st, r = call(api, "PATCH", G + "/fields", fl)
             check("UPDATE on air", st == 200 and r.get("ok"), r.get("error", ""))

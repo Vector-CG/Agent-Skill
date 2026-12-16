@@ -18,7 +18,7 @@ Go through the image area by area (look at enlarged crops, not only the whole fr
 | **Background** | the venue, the floor, the crowd, anything the camera will show | Leave it out: the graphic is keyed over video. An insert's own designed background is part of the graphic ([below](#fullscreen-and-ar-designs)) |
 | **Mock-up label** | the graphic's own name in a corner ("Single Player Stat", "Lower Third v2"), page numbers, notes, dimensions, watermarks | Not part of the design: leave it out, with any bar or line that belongs to it. If it could be a real on-air heading, ask |
 | **Flatten** | in an AR concept: boards leaning back, angled outer cards, sides that converge | Discard the perspective and build it front-on ([below](#fullscreen-and-ar-designs)) |
-| **3D styling** | in a full-frame design: bevels, metal, glass blocks, frames turned inwards | Part of the look: keep the depth as flat shading, and ask about turned objects ([below](#full-frame-designs-with-3d-elements)) |
+| **3D styling** | in a full-frame design: bevelled text, metal, glass, drop shadows, frames turned inwards | **Ask: keep a faux 3D look, or convert to flat?** ([below](#full-frame-designs-with-3d-elements)) |
 | **Filler detail** | tiny unreadable text, random codes, tick marks | Never copy garbled text. Ask whether to leave it out or what it should say; plain ticks and lines can be built |
 | **Can't be done as drawn** | blur of the video behind glass, reflections of the real scene | Say so, and offer the nearest version ([below](#fullscreen-and-ar-designs)) |
 
@@ -32,7 +32,7 @@ With a 3D or AR reference, ask how it should apply to the flat graphic wherever 
 - Which parts belong to the graphic, and which to the scene (frames, glass, ribbons, floor logos, lights)?
 - Is this slant or angle part of the style, or the camera's perspective?
 - Should objects that are turned inwards stay at an angle, or face front?
-- Does the depth (bevels, thick edges, shadows, reflections) stay as flat shading, or go?
+- Should the depth (bevels, metal, thick edges, drop shadows) be kept as a faux 3D look, or converted to flat?
 - Once flattened, should the layout fill the frame, or keep the size and margins in the picture?
 - Where something in front covers part of the graphic, what is behind it?
 
@@ -76,7 +76,7 @@ Round to sensible values. Two elements 2 px apart in the image are almost certai
    It prints the one size and the one gap. `--measured` (rough starts, optional) shows how far each is from its equal slot. A few pixels of scatter confirms the row is equal.
 3. Build it as a layout row that shares the space, so the items can't drift: [Rows and columns](layout-recipes.md#rows-and-columns-equal-spacing).
 
-**Items of different widths get equal gaps, not equal widths.** In a line of short stats with dividers (`STL 1 | BLK 0 | TO 2`), each item is as wide as its text and the space between neighbours is constant, with each divider in the middle of its space. Build it as a row of `hug` items with one gap, never as fixed x positions, because the text changes.
+**Items of different widths get equal gaps, not equal widths.** In a line of short stats with dividers (`STL 1 | BLK 0 | TO 2`), each item is as wide as its text and the space between neighbours is constant, with each divider in the middle of its space. Build it as a row of `hug` items with one gap ([`stat_line`](../examples/stat_line/main.rml)), never as fixed x positions, because the text changes.
 
 The same goes inside the items: the number, rule and name sit at the same place in every card, because the card is one component. If the row is centred on the frame, make its left and right margins equal too.
 
@@ -118,7 +118,7 @@ title              +0       +0       -5       -5   OFF: top -5, bottom -5
 ```
 
 - **Read the numbers:** + means the render is too far right or down. Both sides off by the same amount is a position error; one side off is a size error.
-- **Open the sheets:** each region gets the design, the render, both at 50%, and both sets of edges (design red, render cyan, white where they meet). Compare shapes, corner radii and text weight there. Check colours with `sample design.png X,Y --render build/on_air.png`.
+- **Open the sheets:** each region gets the design, the render, both at 50%, and both sets of edges (design red, render cyan, white where they meet). Compare shapes, corner radii and text weight there. Check colours with `sample design.png X,Y --render build/on_air.png`, on a **CLI capture, not an engine snapshot**: a snapshot holds the output's Rec.709 / BT.1886 values, so mid and dark tones read lighter (`5A5A5A` comes back as `636363`). That's correct, so don't adjust the RML for it.
 - **"unclear"** means no reliable match: the side is slanted, curved, over a busy photo, or more than `--search` pixels off. Judge it from the sheet.
 - **Ignore what was agreed as different.** The background is left out, placeholders stand in for photos and logos, and a CLI capture has an opaque dark backdrop. Where you flattened a perspective, slanted sides will read as off or unclear: check sizes and spacing there, not the slant.
 - **Don't break equal spacing to chase an offset.** If the design's own cards are uneven, an even row shows a few pixels off on some of them. That's right. Fix the row's outer edges or gap, never one card.
@@ -133,14 +133,14 @@ First decide which kind of design it is, and ask if it isn't obvious. **Judge by
 |---|---|---|---|
 | **Looks like** | flat and front-on | bevelled, metal or glass objects on a designed background | a 3D object standing in a venue |
 | **Background** | designed, so build it and cover the whole frame | the same | the venue. Leave it out and keep the background transparent |
-| **Depth** | little or none | part of the look: keep it as flat shading | ask |
+| **Depth** | little or none | ask: keep a faux 3D look, or convert to flat | ask |
 | **Slants and angles** | style: keep them, and use one angle everywhere | style, but ask about turned objects | often the camera's perspective: flatten |
 | **Size and layout** | match the picture | match the picture | flatten it first |
 
 A typical **insert** has a player cut-out beside a name and a column of stats:
 
 - **Stat rows** are instances of one component (label, value), in an equal column. A second line of small stats is its own component, in an equal-gap row.
-- **A cut-out that breaks out of its panel** is an image field in a slot of its own, larger than the panel and above it in the draw order. Don't clip it to the panel. A shadow under the feet depends on the pose, so it belongs in the supplied image.
+- **A cut-out that breaks out of its panel** is an image field in a slot of its own, larger than the panel and above it in the draw order. Don't clip it to the panel. If only the head breaks out and the body is cut off by the frame, clip it to a shape that follows the frame's sides and bottom but is open at the top ([`cutout_in_frame`](../examples/cutout_in_frame/main.rml)). A shadow under the feet depends on the pose, so it belongs in the supplied image.
 - **A faint team logo in a panel** is a logo image field too, at low opacity. A one-colour version needs its own file: ask for it.
 - **Team colours** come from a few colour fields, if the graphic is used for more than one team.
 - **Text outside title safe** (5% in: x 96 to 1824, y 54 to 1026) is common in mock-ups. Point it out and ask whether to move it in.
@@ -148,17 +148,39 @@ A typical **insert** has a player cut-out beside a name and a column of stats:
 
 #### Full-frame designs with 3D elements
 
-The depth is designed here, so don't strip it, and don't leave the background out. Rive draws it as flat shading:
+The depth is designed here, and the background belongs to the graphic. **Whenever a design has bevels, metal, glass or drop shadows, even a few, ask which look the user wants before building.** Don't choose for them:
+
+- **Keep a faux 3D look:** closest to the design, drawn with gradients, edge lights, offset copies and soft shadows. More layers to build, animate and render.
+- **Convert to flat:** solid colours or simple gradients, no bevels, no shadows or only the few needed to read text. Keeps the layout, shapes, palette and type. Cleaner, and quicker to change.
+- **A mix:** say, a faux 3D title and names over flat panels.
+
+Say what won't carry over: sculpted, faceted lettering can't be drawn on text the operator can change (a fixed title can be an image). If it helps, show one element, such as a name plate, both ways and let the user pick. Then use the choice on every element, so one panel isn't bevelled beside a flat one.
+
+For a faux 3D look:
 
 - **Bevels and metal:** a lighter and a darker edge shape, gradient fills and strokes, with one light direction for the whole graphic. **Glass blocks** on the graphic's own background: gradient fills, bright edge strokes and a soft highlight. **Glows:** feathered shapes.
-- **Raised text:** a darker copy of the text offset behind it, bound to the same field. Full 3D lettering, such as an event title, is usually a logo: an image field.
+- **Raised, metallic text** that stays editable ([`faux_3d_text`](../examples/faux_3d_text/main.rml)) is a stack of `Text` objects bound to the same field, front to back: the face with a vertical `LinearGradient` (a hard step near the middle reads as metal) and a thin light `Stroke`; a few darker copies, each 1 px further down and right, for the depth; and a black copy with a `Feather` for the shadow (`fillRule="clockwise"` on its `Fill`). For long text, scale the whole stack from the measured text width, as the example does. `fitFontSize` shrinks the letters but not the gradient or the offsets, so long names lose the metal look. One stack costs little: on the test engine the example took about as much GPU time as a plain row of cards. Check the performance result when several are on screen. Full 3D lettering, such as an event title, is usually a logo: an image field.
 - **Artwork too rich to draw** (brushed metal, lens flares, a busy background): ask for it as a PNG without the text, photos and data, and build those on top.
 - **Repeated rows are still identical.** A rendered mock-up has some camera perspective even when the rows are meant to match: they get slightly wider down the frame, and the top row shows its underside while the bottom row shows its top. Build one row, with one size and one gap.
 - **Objects turned towards the middle** (a frame for each player in a head-to-head): ask which the user wants, and say what each gives:
   - **Front-on:** the cleanest, and everything lines up.
-  - **Kept at an angle:** draw the frame in `PointsPath` with its sides converging. The photo stays upright, and the name can only be rotated to the plate's angle, not given perspective.
-- **A mirrored pair is one component.** Put the frame artwork in a component and place the second with `scaleX="-1"`. Keep the photo, name and logo outside the mirrored part, or they come out backwards.
-- **Head-to-head data:** the same fields for both sides (`left/name`, `right/name`), with each stat row holding the left value, the label and the right value. Centre the label column on the frame.
+  - **Kept at an angle:** **everything in the frame turns with it**, the photo and the name included. An upright photo or a level name in an angled frame looks wrong. Draw the frame and plate in `PointsPath` with converging sides, put the photo on a mesh in the same perspective, and slant the name along the plate ([how](#slanting-a-picture-or-text)). Tell the user the cost: every photo file must have the same shape, and the name slants but doesn't taper.
+- **A mirrored pair is one component.** Put the frame artwork in a component and place the second with `scaleX="-1"`. Keep the photo, name and logo outside the mirrored part, or they come out backwards. Example: [`head_to_head`](../examples/head_to_head/main.rml).
+- **Head-to-head data:** the same fields for both sides (`left/name`, `right/name`), with each stat row holding the left value, the label and the right value. Centre the label column on the frame. A design shows one state of the stats, so offer the user what these graphics usually need:
+  - **Any number of rows:** a list, not `row1` to `row5`, centred on its number of lines.
+  - **A highlight per row:** one side's value or the whole line, as an enum (`none`, `left`, `right`, `row`).
+  - **An optional drop line** under a row: a text field, empty for none. When it opens, every row below moves down to make room and the rows above stay where they are.
+
+  [`head_to_head`](../examples/head_to_head/main.rml) has all three.
+
+#### Slanting a picture or text
+
+For a frame or panel that is kept at an angle. A bare `Image` or `Text` has no skew property, so each needs its own method. Example of both: [`head_to_head`](../examples/head_to_head/main.rml).
+
+- **Slant, with opposite sides parallel** (picture or text): two nested `Node`s. The outer has a rotation and unequal `scaleX`/`scaleY`, the inner a second rotation. For a vertical slant of `k` (height per width, negative is up to the right), the outer rotation is `(p + q) / 2` and the inner `(p − q) / 2`, in radians, where `p = atan(k / 2)` and `q = atan2(k, 0)`; the scales are `√(1 + k²/4) ± |k| / 2`, `scaleX` the larger. For `k = −0.2`: −0.83523, 1.10499 × 0.90499, then 0.73556.
+- **Perspective, with converging sides** (picture only): a `Mesh` in the `Image` (`rive docs rigging`). Four corners aren't enough, because the picture kinks along the diagonal. Use a grid, 4 × 4 for a gentle angle and up to 8 × 8 for a strong one, with its points placed in the frame's own perspective (work the numbers out with a small script, then paste them in). For a mirrored side, mirror the points but keep `u` running left to right, so the photo isn't reversed.
+- **A mesh ignores `fit`.** Whatever image the operator sends is stretched to the mesh's shape, so every file must have the slot's aspect ratio.
+- **Both draw the same in the engine as in the CLI,** and a mesh image can be swapped on air. `graphic_test.py` still warns about any `Mesh`, because *nested artboards* on meshes don't draw as authored.
 
 #### AR concepts
 
@@ -171,7 +193,7 @@ An **AR concept** shows the finished shot, while the engine outputs a flat 1920�
   - every instance the same size and shape, however it's angled or scaled in the picture;
   - sizes taken from the item closest to front-on (usually the middle one), at its widest part if it tapers.
 - **A slant that is part of the style stays.** If every item has the same slant (a parallelogram bar, angled glass strips), it's a design choice: draw it in the `PointsPath` corners. If the angle changes across the frame, or the sides of one object converge, it's perspective: drop it. If you can't tell, ask the user; don't pick one.
-- **Photos and text can't lean.** Rive nodes move, rotate and scale, with no skew and no perspective, so they couldn't follow a leaning board anyway.
+- **Photos and text are flattened with the rest.** Don't use a mesh or a slant to copy an AR camera angle.
 - **Glass:** nothing in the graphic can blur or refract the video behind it. Use a part-transparent gradient fill, a thin bright edge stroke and a soft highlight. `Feather` softens the graphic's own shapes, not the video.
 - **Depth, bevels and shadows:** use gradients, a second offset shape, or a feathered dark shape behind the panel. Rendered metal, cloth and ribbons are images.
 - **Check it over a picture.** Lay an engine snapshot (it has alpha) over a frame of the venue, so the text's legibility over bright areas is tested too.

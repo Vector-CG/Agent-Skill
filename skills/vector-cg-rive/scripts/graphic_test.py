@@ -182,6 +182,35 @@ def property_paths(project):
     return paths
 
 
+def nested_fields(project):
+    """Field path -> sourcePathIds of the fields of nested view models, however deep:
+    "card1/label" -> "1:1-1:21-3:10". A field under a name starting with _ is internal."""
+    models = {}
+    for fn in rml_files(project):
+        for m in re.finditer(r"<ViewModel\b([^>]*)>(.*?)</ViewModel>", open(fn, encoding="utf-8").read(), re.S):
+            vm = attrs(m.group(1))
+            models[vm.get("id")] = (vm, [attrs(p.group(1)) for p in
+                                         re.finditer(r"<ViewModelProperty\w*\b([^>]*)/?>", m.group(2))])
+    found = {}
+
+    def walk(vm_id, path, ids, seen):
+        for p in models[vm_id][1]:
+            name, child = p.get("name", ""), p.get("viewModelReferenceId")
+            if not name or "id" not in p or name.startswith("_"):
+                continue
+            if child in models and child not in seen:
+                walk(child, f"{path}{name}/", f"{ids}-{p['id']}", seen | {child})
+            elif ids != vm_id:
+                found[path + name] = f"{ids}-{p['id']}"
+
+    inner = {p.get("viewModelReferenceId") for _, props in models.values() for p in props}
+    for vm_id, (vm, _) in models.items():
+        if vm_id not in inner:
+            glob = vm.get("viewModelType") == "global"
+            walk(vm_id, f"globals/{vm.get('name')}/" if glob else "", vm_id, {vm_id})
+    return found
+
+
 def anim_frames(project, name, fallback):
     for fn in rml_files(project):
         for m in re.finditer(r"<LinearAnimation\b([^>]*)>", open(fn, encoding="utf-8").read()):
@@ -325,8 +354,9 @@ def _clear_paint(m):
 def text_relays(project, paths):
     """field path -> set of reverse-bound targets ("1:1-1:21-6:13") for the flat-field relay
     pattern: a hidden text run bound forward to the field and reverse-bound into a component's
-    view model. The visible text is then inside the component, bound to the target's last id."""
-    relays = {}
+    view model. The visible text is then inside the component, bound to the target's last id.
+    A field of a nested view model ("card1/label") needs no relay: it is its own target."""
+    relays = {path: {ids} for path, ids in nested_fields(project).items()}
     for fn in rml_files(project):
         for run in re.findall(r"<TextValueRun\b.*?</TextValueRun>", open(fn, encoding="utf-8").read(), re.S):
             fwd, rev = [], []
@@ -400,7 +430,8 @@ def make_ghost_project(src, name, fields, paths, tmp):
         want = lambda binds: True
     else:
         fields = set(fields)
-        want = lambda binds: bool({paths.get(b.split("-")[-1]) for b in binds} & fields)
+        nested = {ids for path, ids in nested_fields(dst).items() if path in fields}
+        want = lambda binds: bool({paths.get(b.split("-")[-1]) for b in binds} & fields or nested & set(binds))
     for fn in files:
         files[fn] = _ghost_texts(files[fn], want)
     if fields is not None:
@@ -411,7 +442,7 @@ def make_ghost_project(src, name, fields, paths, tmp):
             for target in relays.get(f, ()):
                 nest, inner = target.rsplit("-", 1)
                 for fn in list(files):
-                    for m in re.finditer(r'<NestedArtboard\b[^>]*>', files[fn]):
+                    for m in re.finditer(r'<NestedArtboard\w*\b[^>]*>', files[fn]):
                         a = attrs(m.group(0))
                         if a.get("dataBindPathIds") != nest or "artboardId" not in a:
                             continue
@@ -455,7 +486,7 @@ CHARSET = ("".join(chr(c) for c in range(0x20, 0x7F)) + "".join(chr(c) for c in 
 
 def field_fonts(project, paths):
     """field path -> set of font files used by the text bound to it."""
-    assets, out = {}, {}
+    assets, out, nested = {}, {}, nested_fields(project)
     for fn in rml_files(project):
         text = open(fn, encoding="utf-8").read()
         for m in re.finditer(r"<FontAsset\b([^>]*)/?>", text):
@@ -471,6 +502,9 @@ def field_fonts(project, paths):
                 pid = b.split("-")[-1]
                 if pid in paths:
                     out.setdefault(paths[pid], set()).update(fonts)
+                for path, ids in nested.items():
+                    if ids.split("-")[-1] == pid:
+                        out.setdefault(path, set()).update(fonts)
     return out
 
 
@@ -600,14 +634,18 @@ def build_plan(dump, project, size):
             return
         fields.append(entry)
 
-    for p in dump["viewModel"]["properties"]:
-        if p["name"] in CONTRACT_FIELDS or p["name"].startswith("_"):
-            continue
-        add(p["path"], p)
+    def add_all(properties, prefix=""):
+        for p in properties:
+            if p["name"].startswith("_"):
+                continue
+            if p["type"] == "viewModel":  # a nested group: card1 -> card1/label, card1/photo
+                add_all((p.get("value") or {}).get("properties", []), prefix)
+            else:
+                add(prefix + p["path"], p)
+
+    add_all(p for p in dump["viewModel"]["properties"] if p["name"] not in CONTRACT_FIELDS)
     for g in dump.get("globals", []):
-        for p in g["properties"]:
-            if not p["name"].startswith("_"):
-                add(f"globals/{g['viewModel']}/{p['path']}", p)
+        add_all(g["properties"], f"globals/{g['viewModel']}/")
     w, h = size
     return {
         "graphic": os.path.basename(os.path.abspath(project)),

@@ -205,10 +205,23 @@ The layout and data techniques found while building the Sports Talk package (`te
 - **Content-width instances (CLI):** `equal_row` with `hug` in place of `fill` kept 40 px between every pair with labels of different lengths.
 - **A full-frame design with 3D elements** (2752×1536, a head-to-head with five stat rows): the rows start 117 to 120 px apart, so they are equal, but widen from 710 to 729 px down the frame, which is the render's camera and not copied.
 - **A mirrored pair (CLI):** a component with converging sides, placed twice with `scaleX="-1"` on the second, drew as an exact mirror pair, with rotated text outside it still readable.
+- **Slanted pictures and text (CLI):** an image on an 8 × 8 mesh drew in clean perspective; on a 4-corner mesh it kinked along the diagonal. A 16:9 image on a 3:4 mesh was stretched to fit. Two nested nodes (rotation and unequal scale, then rotation) slanted an image and text exactly.
+- **Engine (remote test engine, REST uploads):**
+  - The slanted images and text loaded with no warnings and drew with the CLI's geometry. A bound image on the 8 × 8 mesh was swapped on air, and stretched to the mesh as expected. About 0.9 ms CPU and 2.4 ms GPU a frame.
+  - `equal_row`: `card2/photo` and `card4/label` changed on air, each on its own card only.
+  - Greys came back lighter than in the CLI (`3A` as `44`, `5A` as `63`), for fills and images alike. That is the snapshot's BT.1886 output encoding.
+- **Faux 3D text (CLI and engine):** a stack of bound `Text` copies (gradient face with a light stroke, eight offset copies, a feathered shadow) kept its look when the name changed on air. With `fitFontSize`, a long name shrank but its gradient didn't, and the metal look washed out; scaling the stack from the text's `computedWidth` kept it right from 2 to 34 characters ([`faux_3d_text`](../examples/faux_3d_text/main.rml)).
+- **`cutout_in_frame` and `stat_line` (CLI and engine):** loaded with no warnings and updated on air. `stat_line` runs off its area with very long text, because it has no width cap (its header says so).
+- **`head_to_head` (CLI and engine):** photos and names slant with their frames, and each update changed only its own side. Its stats list, measured:
+  - 1 to 7 lines are centred exactly; 8 and 10, or 7 with drop lines, are scaled to fit the 720 px area.
+  - A drop line opened on air moved every stat below it down 44 px and none above it; closing it moved them back. The first version centred the whole stack, so a drop line also pushed the stats above it up: hence the spacer capped from the list's length.
+  - Highlights on one value and on the whole line, and lists of 5, 7 and 3 stats, sent on air with `PATCH /api/graphic/fields`.
+- **GPU time compared back to back (three rounds):** `equal_row` 5.2 ms, `faux_3d_text` 5.4 ms, `stat_line` 4.2 ms. Compare figures only within one session: the slanted test above measured 2.4 ms in an earlier one.
+- **Two script faults found with nested fields, both fixed:** `engine_check.py --update` sent `card2/photo` to the memory map, because of its `/`; `graphic_test.py` left fields of nested view models out of the plan without saying so, so their text was never tested.
 - **Images per instance (CLI):** a hidden `Image` relaying a flat field into the component (206 forward, 206 with `direction="true"`) drew nothing, while an image held in each card's own nested view model drew correctly, so `equal_row` uses `card1/photo`.
 
 ## Not yet tested
 
-`equal_row` in the engine, including setting `card1/photo`. `design_compare.py` through a whole build from a design image.
+`design_compare.py` through a whole build from a design image.
 
 Interlaced output, and a new bind *created* in the editor (rather than an existing one switched to relative).

@@ -1,0 +1,5 @@
+name: head_to_head
+main: Main
+logs:
+  file: build/rive.log
+  problems: build/problems.log
