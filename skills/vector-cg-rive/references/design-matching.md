@@ -4,7 +4,127 @@ Read this when building a graphic to match an existing look (a design image, or 
 
 ## From a design image
 
-Measure the geometry in output pixels and draw it 1:1 (`PointsPath` polygons for chevrons). Fonts are the biggest source of mismatch: get the package's fonts. Logos need real artwork: convert an SVG with `rive svg logo.svg --fragment --out=<scratch>`, paste its `<Node>` into the graphic (scaled and recoloured), and **delete any `ClippingShape` it brought from the SVG's `clip-path`**. Its source is left behind, and it builds clean but breaks the render. Add the `.svg` to `exclude:` in `rive.yaml`. A raster logo (PNG) is simpler: `<ImageAsset file="logo.png" id="…"/>` plus `<Image assetId="…" scaleX="…" scaleY="…"/>` inside the logo node; size it from the trimmed bounds of the PNG. **When fonts change, sizes must be re-tuned**: cap heights differ a lot between families, so check a capture with the longest realistic values.
+A design image is a picture of the result, not a set of measurements. Two things go wrong when you build straight from looking at it: parts are misread, and every part is placed by eye, so nothing lines up. Work in this order instead: **list, agree, measure, build shared parts, compare**.
+
+### 1. List what's in the picture, and agree the list
+
+Go through the image area by area (look at enlarged crops, not only the whole frame) and put every element in one of these groups:
+
+| Group | Examples | What to do |
+|---|---|---|
+| **Build** | panels, plates, bars, strokes, gradients, text | Draw it in RML |
+| **Image field** | player headshots, team logos, company and sponsor logos, flags | A placeholder image in a fitted slot, with a field so the operator can change it ([below](#headshots-and-logos-are-image-fields)). **Never remake a logo or a person from Rive shapes** |
+| **Needs a file** | textures, ribbons and other painted or 3D-rendered artwork | Ask the user for it. Until it arrives, use a plain placeholder of the right size |
+| **Background** | the venue, the floor, the crowd, anything the camera will show | Leave it out: the graphic is keyed over video |
+| **Flatten** | anything that looks 3D: boards leaning back, angled outer cards, sides that converge | Discard the perspective and build it front-on ([below](#fullscreen-and-ar-designs)) |
+| **Can't be done as drawn** | blur of the video behind glass, reflections of the real scene | Say so, and offer the nearest version ([below](#fullscreen-and-ar-designs)) |
+
+Also note which parts repeat (five player boards are **one** component with five instances), which text is an operator field, and which fonts are used. Ask for the font files: fonts are the biggest source of mismatch.
+
+**Show the user the list and wait for their answer before building.** Include your guess for anything unclear ("the strip behind the cards looks like part of the venue, so I'd leave it out"). A wrong guess costs one line here and a rebuild later. If a generated or sketched design is inconsistent (cards that differ by a few pixels, an uneven gap), treat that as drawing noise, not as something to copy.
+
+### 2. Measure it, in output pixels
+
+Measure with [`design_compare.py`](../scripts/design_compare.py), not by eye. It scales the design to 1920×1080 first, so every number it shows can go straight into the RML. It only analyses images and never writes RML.
+
+```
+python <skill-dir>/scripts/design_compare.py grid design.png --region "card 1=240,350,290,440" --region "title=380,60,1200,180"
+python <skill-dir>/scripts/design_compare.py edges design.png --row 640 --from 180 --to 1760
+python <skill-dir>/scripts/design_compare.py sample design.png 1000,740 900,740
+```
+
+- **`grid`** saves the scaled design, the same under a labelled grid, and an enlarged crop per region with a finer grid. If it reports a crop, the design isn't 16:9: tell the user, and check nothing was lost at the edges (`--fit contain` shows all of it).
+- **`edges`** lists where panels start and end along one row or column. Pick a line that crosses plain panel, not a face or text.
+- **`sample`** gives colours as RML hex. Take a gradient's colours at both ends, and stay away from shadows and highlights.
+
+Write the numbers down as a short **spec** before any RML, and build from the spec, not from the image:
+
+- outer margins, and the x or y that several elements share;
+- each kind of element once: width, height, corner radius, stroke width, padding;
+- each row or column: its outer edges, the count and the gap (next step);
+- the palette: each colour once, with its use;
+- text styles: font, weight, size and colour per role (title, name, number).
+
+Round to sensible values. Two elements 2 px apart in the image are almost certainly meant to line up, and 23, 24 and 25 px gaps are one 24 px gap.
+
+### 3. Rows and columns: space them equally
+
+**When matching elements sit in a row or column, assume they are the same size with the same gap, on the same baseline.** Don't measure each one and place it at its own pixel position: every reading is a pixel or three off, and the eye sees an uneven row at once.
+
+1. Measure only the **outer edges** of the row (the first item's left, the last item's right), and **count** the items.
+2. Measure one clear gap, or one item's width, and work out the rest:
+
+   ```
+   python <skill-dir>/scripts/design_compare.py slots 160 1760 5 --gap 40 --measured 163,486,817,1144,1470
+   ```
+
+   It prints the one size and the one gap. `--measured` (rough starts, optional) shows how far each is from its equal slot. A few pixels of scatter confirms the row is equal.
+3. Build it as a layout row that shares the space, so the items can't drift: [Rows and columns](layout-recipes.md#rows-and-columns-equal-spacing).
+
+The same goes inside the items: the number, rule and name sit at the same place in every card, because the card is one component. If the row is centred on the frame, make its left and right margins equal too.
+
+**Use unequal spacing only when the design clearly means it:** a larger featured item, a wider gap between two groups, or one item far off its slot rather than a few pixels. Then keep the rest equal, and mention the exception in the list you agree with the user.
+
+### 4. Build shared parts once
+
+- **Every repeated object is an instance of one component, never a bespoke copy.** Player boards, stat rows, sponsor slots, pips: draw it once as a component artboard and place it N times ([`equal_row`](../examples/equal_row/main.rml)). What differs between instances (name, number, photo, team colour) is data, not artwork. Copying a card's shapes and editing them is how five cards end up with three corner radii, and every later change has to be made five times. If one instance looks different (a captain, a highlighted player), make that a field of the component.
+- **One palette and one set of text styles.** Take every colour and size from the spec. A new value needs a reason.
+- **One size for matching text.** With `fitFontSize`, one long name shrinks alone and the row looks uneven, so choose a size that fits the longest realistic name.
+- **Shapes:** draw the geometry 1:1 in output pixels (`PointsPath` polygons for chevrons and slants).
+- **SVG artwork:** only when the user supplies the SVG and wants it fixed or animated in the graphic; otherwise it's an image field. Convert it with `rive svg logo.svg --fragment --out=<scratch>`, paste its `<Node>` into the graphic (scaled and recoloured), and **delete any `ClippingShape` it brought from the SVG's `clip-path`**. Its source is left behind, and it builds clean but breaks the render. Add the `.svg` to `exclude:` in `rive.yaml`.
+- **When fonts change, re-tune the sizes:** cap heights differ a lot between families, so check a capture with the longest realistic values.
+
+Build the large shapes first and compare them (step 5) before adding detail. Detail on a misplaced panel has to be moved again.
+
+#### Headshots and logos are image fields
+
+Player headshots, team logos and company or sponsor logos change from show to show, and they belong to someone. Give each one a slot and a control; don't draw it.
+
+- **Never rebuild a logo from shapes or text,** even a simple one, and never trace a person. It won't match, and it can't be changed on air.
+- **A field per image,** named for what it holds (`teamLogo`, `sponsorLeft`, `photo`), bound with key 206. In a repeated component the field sits in that instance's own view model, so the operator sees `card1/photo`, `card2/photo`. The [text relay](data-recipes.md#flat-fields-into-a-reused-component) doesn't carry images.
+- **A fitted slot:** a fixed-size layout box with the `Image` inside it, so a file of any size lands correctly ([Fit a replaceable image](layout-recipes.md#fit-a-replaceable-image)). Use `contain` for logos, so nothing is cropped. For headshots, agree the crop and the file size with the user: cut-outs with a transparent background, all with the same framing, or heads come out at different sizes across the row.
+- **A neutral placeholder as the default:** a plain silhouette or a marked box at the slot's aspect ratio, not the logo or face from the design. It shows the slot in every capture.
+- **Before hand-off, ask what an unset image should show.** The default airs if nobody sets the field, so the final default is usually the real file or a 1 × 1 transparent PNG, not the placeholder.
+
+### 5. Compare the render with the design
+
+Capture the graphic settled on air, then compare, with one region drawn tightly around each element:
+
+```
+python <skill-dir>/scripts/design_compare.py compare design.png build/on_air.png --region "card 1=240,350,290,440" --region "title=380,60,1200,180"
+```
+
+```
+region           left    right      top   bottom   verdict
+card 1             +0       +9       +0       +0   OFF: right +9; width +9
+title              +0       +0       -5       -5   OFF: top -5, bottom -5
+```
+
+- **Read the numbers:** + means the render is too far right or down. Both sides off by the same amount is a position error; one side off is a size error.
+- **Open the sheets:** each region gets the design, the render, both at 50%, and both sets of edges (design red, render cyan, white where they meet). Compare shapes, corner radii and text weight there. Check colours with `sample design.png X,Y --render build/on_air.png`.
+- **"unclear"** means no reliable match: the side is slanted, curved, over a busy photo, or more than `--search` pixels off. Judge it from the sheet.
+- **Ignore what was agreed as different.** The background is left out, placeholders stand in for photos and logos, and a CLI capture has an opaque dark backdrop. Where you flattened a perspective, slanted sides will read as off or unclear: check sizes and spacing there, not the slant.
+- **Don't break equal spacing to chase an offset.** If the design's own cards are uneven, an even row shows a few pixels off on some of them. That's right. Fix the row's outer edges or gap, never one card.
+
+Keep the regions in a file (`--regions regions.json`) and repeat after each round of changes until the rest is within a few pixels. Then show the user the full-frame sheet, with a list of what still differs and why.
+
+### Fullscreen and AR designs
+
+Mock-ups of fullscreen and AR graphics usually show the finished shot: a 3D render in a venue. The engine outputs a flat 1920×1080 graphic with alpha.
+
+- **Keep the background transparent.** Build only what floats over the picture, and leave the venue, floor and crowd to the camera. If it's a true fullscreen with its own background, the user should say so, and supply the background.
+- **The engine doesn't track a camera.** If the graphic must stay fixed in the venue as the camera moves, another system has to place it. Ask how it will be used.
+- **Discard the perspective.** An AR concept shows objects standing in a venue, seen by a camera: boards lean back, outer cards turn inwards, sides converge, edges show thickness. That comes from the camera in the mock-up, not from the design. An insert graphic is front-on, so build it as if you stood square in front of it:
+  - card and panel sides vertical, tops and bottoms level, text and photos upright;
+  - every instance the same size and shape, however it's angled or scaled in the picture;
+  - sizes taken from the item closest to front-on (usually the middle one), at its widest part if it tapers.
+- **A slant that is part of the style stays.** If every item has the same slant (a parallelogram bar, angled glass strips), it's a design choice: draw it in the `PointsPath` corners. If the angle changes across the frame, or the sides of one object converge, it's perspective: drop it. Ask if you can't tell.
+- **Don't fake 3D in Rive.** Nodes move, rotate and scale, with no skew and no perspective, so photos and text couldn't follow a leaning panel anyway.
+- **Glass:** nothing in the graphic can blur or refract the video behind it. Use a part-transparent gradient fill, a thin bright edge stroke and a soft highlight. `Feather` softens the graphic's own shapes, not the video.
+- **Depth, bevels and shadows:** use gradients, a second offset shape, or a feathered dark shape behind the panel. Rendered metal, cloth and ribbons are images.
+- **Check it over a picture.** Lay an engine snapshot (it has alpha) over a frame of the venue, so the text's legibility over bright areas is tested too.
+
+Tell the user about each of these changes before building, in the list from step 1.
 
 ## Matching a reference video
 

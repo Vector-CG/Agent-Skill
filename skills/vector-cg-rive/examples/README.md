@@ -6,10 +6,11 @@ One small Rive CLI project per technique, each showing that technique on plain g
 rive examples/hug_panel --data=label="A MUCH LONGER LABEL THAT HITS THE CAP" --screenshot=build/long.png
 ```
 
-Every example builds clean and has been rendered in the CLI and loaded in the engine (contract 1.10). Each has the contract names (`Main`, `Default`, `onAir`, `step`) so it loads in the engine, but none has an In or Out: it shows at once. So `graphic_test.py` FAILs their transport checks (something shows when cued and after the Out), and the examples without a text cap fail its overrun checks on very long text. That's expected: they aren't finished graphics.
+Every example builds clean and has been rendered in the CLI, and all but `equal_row` have been loaded in the engine (contract 1.10). Each has the contract names (`Main`, `Default`, `onAir`, `step`) so it loads in the engine, but none has an In or Out: it shows at once. So `graphic_test.py` FAILs their transport checks (something shows when cued and after the Out), and the examples without a text cap fail its overrun checks on very long text. That's expected: they aren't finished graphics.
 
 | Example | Technique | Recipe |
 |---|---|---|
+| [equal_row](equal_row/main.rml) | A fixed row of matching items with one size and one gap: instances of one component, each with its own label and photo field | [layout](../references/layout-recipes.md#rows-and-columns-equal-spacing) |
 | [hug_panel](hug_panel/main.rml) | A panel that grows with its text up to a cap, then the text shrinks | [layout](../references/layout-recipes.md#a-panel-that-grows-with-its-text) |
 | [wrap_two_lines](wrap_two_lines/main.rml) | Long text wraps to a second line before it shrinks | [layout](../references/layout-recipes.md#wrap-to-two-lines-instead-of-shrinking) |
 | [pinned_layouts](pinned_layouts/main.rml) | Layout boxes pinned with absolute positions instead of flowing side by side | [layout](../references/layout-recipes.md#basics-layout-boxes-in-rml) |

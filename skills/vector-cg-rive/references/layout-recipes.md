@@ -2,11 +2,12 @@
 
 How to make panels, text and pictures size themselves from the data, with Rive layout rather than binds or scripts.
 
-Each recipe has a minimal project in [`examples/`](../examples/). It shows that one technique on plain grey shapes, with no look to copy. Build the example, change its fields, and read its header comment before you use the technique in a graphic. Every example has been rendered in the CLI and loaded in the engine (contract 1.10).
+Each recipe has a minimal project in [`examples/`](../examples/). It shows that one technique on plain grey shapes, with no look to copy. Build the example, change its fields, and read its header comment before you use the technique in a graphic. Every example has been rendered in the CLI, and all but `equal_row` (CLI only so far) loaded in the engine (contract 1.10).
 
 ## Contents
 
 - [Basics: layout boxes in RML](#basics-layout-boxes-in-rml)
+- [Rows and columns: equal spacing](#rows-and-columns-equal-spacing)
 - [A panel that grows with its text](#a-panel-that-grows-with-its-text)
 - [Wrap to two lines instead of shrinking](#wrap-to-two-lines-instead-of-shrinking)
 - [Hard cap at title safe](#hard-cap-at-title-safe)
@@ -26,6 +27,20 @@ Each recipe has a minimal project in [`examples/`](../examples/). It shows that 
 - **Two or more top-level `LayoutComponent`s in one artboard flow side by side,** like a flex row. Their `x`/`y` only offset them from where the flow puts them. The same goes for layout boxes under different `Node`s. Pin each one with `positionTypeValue="absolute"` plus `positionLeft` / `positionTop` and their `*UnitsValue="points"` on its style. Example: [`pinned_layouts`](../examples/pinned_layouts/main.rml).
 - **Sizes in points:** `maxWidth`, `maxHeight`, padding, gaps and positions each need their `*UnitsValue="points"`, or they are ignored.
 - **Bind keys:** a `LayoutComponent`'s or artboard's `width` 7 and `height` 8; `computedWidth` 810 and `computedHeight` 811 (read the laid-out size back with `direction="true"`); `LayoutParticipant.maxWidth` 500. A shape's `x`/`y` are 13/14 and a `Rectangle`'s `width`/`height` 20/21.
+
+## Rows and columns: equal spacing
+
+Matching items in a row or column (cards, stats, sponsor slots, table rows) get **one size, one gap and one baseline**. Let the layout divide the space; don't give each item its own x or y. Example: [`equal_row`](../examples/equal_row/main.rml), five cards in one row.
+
+- **The row** is one fixed `LayoutComponent`: its position, size and `gapHorizontal` (+ `gapHorizontalUnitsValue="points"`) are the only numbers. A column uses `flexDirectionValue="column"` and `gapVertical`.
+- **Each item** is a `NestedArtboardLayout` of the same component, with `instanceWidthScaleType="fill"` and `instanceHeightScaleType="fill"`. A plain `NestedArtboard` takes no part in the row: all five land on top of each other. Items are always instances of one component, never copies of its shapes.
+- **What differs is data:** one nested view model per item, named without a leading `_` (`card1`), so the engine lists `card1/label` and `card1/photo` as fields. Use this for images, which the [text relay](data-recipes.md#flat-fields-into-a-reused-component) doesn't carry.
+- **Item width** = (row width + gap) / count − gap. Pick a row width and gap that make it a whole number; `design_compare.py slots` does the sum.
+- **Inside the component,** size the children from the artboard (`fill`, padding), so they follow the slot.
+- **Moving one item** (a staggered In): animate inside the component, or the item's own child, not its place in the row.
+- **The count follows data:** use a list, [equal slots](data-recipes.md#equal-slots-from-a-list).
+
+Shapes that aren't worth a layout (tick marks, pips) can sit at plain x values, if those are start + n × step with one step.
 
 ## A panel that grows with its text
 
@@ -101,6 +116,7 @@ A 1-frame hold animation can key layout values, and a state machine layer picks 
 A bare `Image` draws at its own pixel size, so a replacement of another size or aspect breaks the slot. Example: [`fit_image`](../examples/fit_image/main.rml).
 
 - Put the `Image` inside a fixed-size `LayoutComponent` (`layoutAlignmentType="center"`), with `fit="contain"` (or `cover`) and a `fill`/`fill` `LayoutParticipant`.
+- **Use this for every headshot and logo.** Don't redraw them in Rive shapes ([design-matching.md](design-matching.md#headshots-and-logos-are-image-fields)).
 - Bind it with `propertyKey="206"` to a `ViewModelPropertyAssetImage`, and embed a default image. A 1 × 1 transparent PNG keeps an empty slot clear.
 - The same layout fits a memory-map image: [`memory_map_image`](../examples/memory_map_image/main.rml). Contract 1.9 and later; `{"image": ""}` empties the slot, and only a LOAD brings back the embedded default.
 - The CLI's `--data` can't set an image ("no property at this path"). To render another picture, point the default asset at it in a scratch copy. Image sources in the engine: [rml-contract-recipes.md](rml-contract-recipes.md#not-yet-covered-by-the-template).

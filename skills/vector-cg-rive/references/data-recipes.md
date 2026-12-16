@@ -114,6 +114,7 @@ A component placed several times needs a view model per placement. Operators sho
 - Each `NestedArtboard` is bound to its nested view model with `dataBindPathIds="1:1-1:14"`.
 - **The relay:** a hidden `Text` (opacity 0) whose run binds `text` (268) twice: forward from `name1`, and `direction="true"` into `_tag1/name` (`sourcePathIds="1:1-1:14-3:10"`).
 - Numbers relay the same way through a register: width from the field, `computedWidth` reverse-bound into `_tagN/<prop>`.
+- **Images don't relay.** The same pair of binds on a hidden `Image` (key 206) builds clean and leaves the component's image empty (CLI). For an image per placement, name the nested view models without the `_` (`card1`): the engine lists their fields by path (`card1/photo`). Example: [`equal_row`](../examples/equal_row/main.rml).
 - `graphic_test.py` follows the relay when it isolates a field's text.
 
 ## Lists

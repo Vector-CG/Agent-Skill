@@ -84,20 +84,21 @@ skills/vector-cg-rive/
     setup.md                     installing the Rive CLI, signing in, workspaces, finding Rive docs
     contract-rules.md            rules that build clean but break the contract, render or engine
     rml-contract-recipes.md      RML for each renderer-contract construct
-    layout-recipes.md            panels fitted to text, wrapping, caps, slanted ends, fitted images, windows
+    layout-recipes.md            equal rows and columns, panels fitted to text, wrapping, caps, slanted ends, fitted images, windows
     data-recipes.md              converters, formulas, registers, components, lists
     packages.md                  several graphics together: brand globals, screen plan, layers
     testing.md                   CLI rehearsal, test plan and engine check, step by step
     test-plan.md                 what the graphics test plan checks, and its pass/fail rules
     memory-map-graphics.md       graphics fed from the memory map, In/Out on triggers
     animation-patterns.md        sub-element In/Outs, selectable loops, clip wipes, designing the Out
-    design-matching.md           matching a design image or a reference video, frame-by-frame review
+    design-matching.md           building from a design image (list, measure, compare), reference videos, AR
     video-out.md                 CLI renders, recording the engine's NDI output, MP4s for Slack/web
     editor-round-trip.md         working with designers in the Rive editor (push / pull)
     tooling.md                   write RML by hand (no generators), Windows gotchas
     workflow-test.md             log of what has been verified, in the CLI and in the engine
   scripts/
     graphic_test.py              runs the test plan and makes a contact sheet (CLI or engine)
+    design_compare.py            measures a design image and compares a render with it, in pixels
     engine_check.py              steps a .riv through a test engine and saves snapshots
   templates/
     lower_third/                 starting project: Main artboard, Hidden/In/Out, Steps, Default instance

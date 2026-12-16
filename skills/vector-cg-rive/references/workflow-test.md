@@ -196,6 +196,15 @@ The layout and data techniques found while building the Sports Talk package (`te
   - `--layer 6 --with up_next@4 --memory-map '{"Brand/accent":"#FF3366"}'` passed, showing both graphics with the new accent; the map was empty again afterwards.
   - Its text check failed, as it should, a copy of `hug_panel` with a referenced font, whose text the engine doesn't draw.
 
+## Twelfth test: design_compare.py and equal_row (12/15)
+
+- **Known offsets:** a design with five cards on a noisy background, against a render on the CLI's dark backdrop with cards moved by +7, −18/+12 and −5 px and one 9 px too wide. `compare` reported every offset exactly, and the untouched card as 0. A card moved 40 px, past the 24 px search range, came back "unclear", not as a number.
+- **A real mock-up** (2752×1536, a five-card lineup in a venue): `edges` put the five name plates' left edges 305 to 311 px apart. One equal step between the outer two fits the others within 3 px.
+- **`equal_row` in the CLI:** edges measured at exactly 288 px cards and 40 px gaps. Changing the row's width and gap, and turning it into a column, kept the spacing equal. With plain `NestedArtboard`s all five cards landed on the first.
+- **Images per instance (CLI):** a hidden `Image` relaying a flat field into the component (206 forward, 206 with `direction="true"`) drew nothing, while an image held in each card's own nested view model drew correctly, so `equal_row` uses `card1/photo`.
+
 ## Not yet tested
+
+`equal_row` in the engine, including setting `card1/photo`. `design_compare.py` through a whole build from a design image.
 
 Interlaced output, and a new bind *created* in the editor (rather than an existing one switched to relative).

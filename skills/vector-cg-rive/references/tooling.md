@@ -21,7 +21,7 @@ For repetition, use RML and Rive themselves:
 
 **Scripts are fine around the graphic, not for building it.** These are all fine:
 
-- the skill's own `graphic_test.py` and `engine_check.py`;
+- the skill's own `graphic_test.py`, `engine_check.py` and `design_compare.py`;
 - a `--commands` file listing the frames to capture;
 - contact sheets made with Pillow;
 - a driver script that plays a sequence on a test engine for a recording;

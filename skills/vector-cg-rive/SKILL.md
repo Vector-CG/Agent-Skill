@@ -18,7 +18,7 @@ This file is the core. Read the specific documents below only when the task need
 | [references/setup.md](references/setup.md) | The CLI is missing, signed out or not on `PATH`; publishing asks for a workspace; you need Rive docs beyond `rive docs` (rive.app search API) |
 | [references/contract-rules.md](references/contract-rules.md) | **Before your first graphic**, and whenever something builds clean but renders wrong |
 | [references/rml-contract-recipes.md](references/rml-contract-recipes.md) | Writing a contract construct: view model, `Main` placement, Hidden/In/Out, Steps, conditions, enums, triggers, globals, clipping, image fields |
-| [references/layout-recipes.md](references/layout-recipes.md) | Panels that grow with their text, wrapping, title-safe caps, slanted ends, switching corners, fitted images, see-through windows |
+| [references/layout-recipes.md](references/layout-recipes.md) | Rows and columns of matching items (equal spacing), panels that grow with their text, wrapping, title-safe caps, slanted ends, switching corners, fitted images, see-through windows |
 | [references/data-recipes.md](references/data-recipes.md) | Converters, formulas, registers, looks that follow data, choosing a layout from an enum, flat fields into components, lists (equal slots, one item per step, computed `stepCount`, counting) |
 | [references/packages.md](references/packages.md) | Several graphics that air together: shared brand globals, screen planning, overlap checks, testing on layers |
 | [examples/](examples/) | A minimal project per layout or data technique, on plain grey shapes: build one and change its fields before using the technique |
@@ -26,7 +26,7 @@ This file is the core. Read the specific documents below only when the task need
 | [references/test-plan.md](references/test-plan.md) | What the test plan checks, its pass/fail rules, tuning it, reading the contact sheet |
 | [references/memory-map-graphics.md](references/memory-map-graphics.md) | A graphic fed by a scoring or data system through the memory map, going In/Out on triggers (score bugs, scoreboards) |
 | [references/animation-patterns.md](references/animation-patterns.md) | Anything beyond a simple In/Out: sub-elements with their own In/Out, selectable loops, clip wipes and reveals, designing the Out |
-| [references/design-matching.md](references/design-matching.md) | Matching a design image or a reference video (Viz and so on); reviewing an animation frame by frame |
+| [references/design-matching.md](references/design-matching.md) | **Before building from any design image**, mock-up or screenshot: listing its parts, measuring it, comparing the render. Also fullscreen and AR designs, matching a reference video (Viz and so on), and reviewing an animation frame by frame |
 | [references/video-out.md](references/video-out.md) | The user wants a video: a CLI render, a recording of the engine's output, a file for Slack or the web |
 | [references/editor-round-trip.md](references/editor-round-trip.md) | After hand-off, the user wants the graphic in the Rive editor (`rive push`), or a designer changed it there (`rive pull`) |
 | [references/tooling.md](references/tooling.md) | Before a large graphic (why to write RML by hand, and how to handle repetition without a generator); Windows gotchas (Git Bash vs WSL, ffmpeg, Python) |
@@ -58,6 +58,8 @@ Both engine scripts read `/api/status` first and exit before sending anything if
 
 **Build with the Rive CLI, never the Rive editor.** When a Rive editor is open, its MCP tools (the `RiveEditor` server on port 9791: `set_property_values`, `animation_editor`, `viewmodel_editor`, `capture_artboard` and the rest) may be available to you. Don't use them to create, change, inspect or test a graphic, even if they look quicker. They reach less than the CLI, a change made there isn't in the RML, and the tests and the engine check run on the CLI's build. Every step below uses the CLI. The editor comes in only at step 8, if the user asks for it.
 
+**Building from a design image?** Follow [design-matching.md](references/design-matching.md) before step 1: list the elements and agree the list with the user, discard any 3D or AR perspective and build front-on, measure with `scripts/design_compare.py` instead of by eye, and compare the render with the design before you show it.
+
 1. **Start from the template.** Copy `templates/lower_third/` to a new project, rename `name:` in `rive.yaml`, keep its skeleton (`Main` artboard and state machine; a component artboard with layers `Main` (Hidden/In/Out) and `Steps`; a view model with instance `Default`), and change the art, fields and timelines.
 2. **Compile and inspect** after every edit: `rive <dir> --verify`, then `rive inspect <dir> --summary` ("problems" must be empty).
 3. **Rehearse the transport headlessly** with `--screenshot`, `--data` and `--advance` (cued, In, each step, Out), and look at every PNG.
@@ -71,9 +73,12 @@ Commands and details for steps 2–7 are in [testing.md](references/testing.md).
 
 ## Rules you can't skip
 
-Each of these builds clean and still breaks. The full list, with the reasons, is in [contract-rules.md](references/contract-rules.md).
+Each of these builds clean and still breaks or looks wrong. The full list, with the reasons, is in [contract-rules.md](references/contract-rules.md).
 
 - **Names are the contract:** an artboard `Main` with a state machine `Main`, and a view model instance `Default` holding `onAir`, `step` and optionally `stepCount`.
+- **Equal spacing:** matching items in a row or column get one size, one gap and one baseline, from a layout row and one component. Never place each at its own measured position ([layout-recipes.md](references/layout-recipes.md#rows-and-columns-equal-spacing)).
+- **Repeated objects are instances** of one component (player boards, rows, sponsor slots), never bespoke copies. What differs is data.
+- **Headshots and logos are image fields** with a placeholder in a fitted slot. Never remake a logo or a person from Rive shapes ([design-matching.md](references/design-matching.md#headshots-and-logos-are-image-fields)).
 - **Draw order:** the first declared child paints on top.
 - **Clip with `ClippingShape`, never `LayerMask`.** The engine draws layer masks unmasked.
 - **Fonts:** embed them (there's no system fallback). Variable fonts default to their lightest weight.
