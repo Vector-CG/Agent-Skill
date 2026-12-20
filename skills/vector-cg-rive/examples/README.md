@@ -21,6 +21,7 @@ Every example builds clean and has been rendered in the CLI and loaded in the en
 | [faux_3d_text](faux_3d_text/main.rml) | Raised, metallic text on one field: gradient face, depth copies, soft shadow, scaled as one when the text is long | [design](../references/design-matching.md#full-frame-designs-with-3d-elements) |
 | [sliding_bars](sliding_bars/main.rml) | Background bars that slide for ever, each at its own speed, in a loop with no seam | [animation](../references/animation-patterns.md#a-background-that-slides-for-ever) |
 | [slash_reveal](slash_reveal/main.rml) | An In and Out that follow the text's length: a slash leads a growing bar on and off, eased in formulas | [animation](../references/animation-patterns.md#an-in-and-out-that-follow-the-texts-length) |
+| [swipe_items](swipe_items/main.rml) | On each step a slash sweeps across and uncovers the next list item, whatever the two lengths | [animation](../references/animation-patterns.md#swipe-from-one-list-item-to-the-next) |
 | [switch_corner](switch_corner/main.rml) | A pose keys `layoutAlignmentType` to move a growing panel to the other side | [layout](../references/layout-recipes.md#switch-corner-or-size-with-a-pose) |
 | [fit_image](fit_image/main.rml) | A replaceable image fitted (`contain`) in a fixed slot | [layout](../references/layout-recipes.md#fit-a-replaceable-image) |
 | [memory_map_image](memory_map_image/main.rml) | The same, from a global image set through the memory map (contract 1.9+) | [layout](../references/layout-recipes.md#fit-a-replaceable-image) |

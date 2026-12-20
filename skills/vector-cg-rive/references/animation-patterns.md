@@ -12,6 +12,7 @@ Related: matching a reference video and frame-by-frame review are in [design-mat
 - [A blinking dot](#a-blinking-dot)
 - [Wipes and reveals with clips](#wipes-and-reveals-with-clips)
 - [An In and Out that follow the text's length](#an-in-and-out-that-follow-the-texts-length)
+- [Swipe from one list item to the next](#swipe-from-one-list-item-to-the-next)
 - [Designing the Out](#designing-the-out)
 - [Judging a move](#judging-a-move)
 
@@ -120,6 +121,18 @@ A keyed wipe has one fixed distance, so on a bar that grows with its text it sto
 
 Check frames of the In and the Out with the shortest and the longest label, an Out part-way through the In, and the cued frame on the engine.
 
+## Swipe from one list item to the next
+
+On each step, a slash (or any edge) sweeps across and uncovers the next item, so the bar never leaves the screen. Example: [`swipe_items`](../examples/swipe_items/main.rml).
+
+- **Every item draws in the same place and runs its own state machine:** In Place, Waiting, Swipe In, Swipe Away. The conditions compare its index with `step` (the Is Current formula on a `BindablePropertyNumber`). Two items are up at once during the swipe.
+- **Mask, don't move.** The new item draws only behind the sweep, the old one only ahead of it, with a gap on each side. Hold each corner between two limits with `min` and `max`. The first version slid the old bar's end to the new length at the same time, and the user preferred plain uncovering.
+- **Different lengths:** the sweep crosses the longer bar. A shorter new bar is uncovered at its own length, and the slash goes on to the old end and narrows to nothing there, at an even rate over about 4 frames. An ease that starts slowly looks as if the slash just vanishes. A longer new bar is carried out past the old end, and the slash becomes its end.
+- **Both items need both widths:** [let the list measure them](data-recipes.md#share-the-current-items-size).
+- **Same keys in both timelines.** The two items work out the same slash from their own clocks, so Swipe In and Swipe Away must key those clocks identically.
+- **An edit on air rebuilds the items,** which would play an In again: [data-recipes.md](data-recipes.md#items-are-rebuilt-when-the-list-is-edited).
+- **Keep a step under 0.7 s.** The engine ignores a CONTINUE that comes within 0.7 s of the last CONTINUE or OUT (it answers 409, "double-press lockout"), so a shorter move can't be interrupted by the next step. Don't build a queue for it.
+
 ## Designing the Out
 
 The usual Out is the In at `speed="-1"`. For a complex graphic, a reversed In is rarely what the designer did. Write the Out as its own timeline: start from the In's keys reversed and time-scaled (a 3× faster Out is common), then make **per-track overrides**:
@@ -134,5 +147,7 @@ When reversing keys, mirror each ease. A cubic `(x1,y1,x2,y2)` played backwards 
 ## Judging a move
 
 - **Recolour the moving part.** When it is the same colour as what it uncovers, nobody can follow it. Publish a throwaway copy of the project with that one part in a loud colour, play it, then go back to the real one. Don't change the project.
+- **Don't send test edits or odd sequences to a graphic the user is watching,** or say so first. A text edit that changes in place looked to them like a missing animation.
+- **To find a jump, render every frame** of the move, then compare each with the one before: the position of the moving edge and the amount of change should both run smoothly. A few sample frames can miss it. Include the interrupted cases the engine allows.
 - **Play it with a short and a long text,** one after the other: a time that suits one often doesn't suit the other.
 - **Give a pause as frames.** An eased stop already looks like a short hold, so a 6-frame beat after it reads as longer.

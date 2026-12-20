@@ -127,6 +127,25 @@ A component placed several times needs a view model per placement. Operators sho
 - **An item can't read its own position** (its artboard's `computedLocalY`/`WorldY` read 0), and two component lists on one list don't work.
 - **CLI:** `--data=items[1]/label=X` edits an item, but nothing on the command line changes a list's length. Render other lengths from a copy whose `Default` list has more or fewer items. The engine takes a whole list in LOAD or UPDATE (`"items": [{…}, {…}]`), and anything computed from it follows within a frame or two.
 
+### Items are rebuilt when the list is edited
+
+Each time the engine is sent a list, it makes new items, even if one word changed. A new item's state machine starts from Entry, so an item that animates would play its In again on air.
+
+- Decide at Entry, not on a change: an item that finds itself current when it starts goes straight to an In Place pose, and only one that was waiting first plays the move ([`swipe_items`](../examples/swipe_items/main.rml)).
+- If the first item has its own In on the take, items need to know the graphic is already up. Key a clock in the graphic's In (0 on frame 0, 1 on frame 5), read it into a hidden number, and send a new item to In Place when that is 1.
+
+Check on the engine: edit the current item with `PATCH .../graphic/fields` and take snapshots straight away.
+
+### Share the current item's size
+
+Items can't read each other, and each one writing its width into the same main view model number would clash. Let the list's own layout do it:
+
+- Make the list's `LayoutComponent` a row that hugs both ways. Bind each item artboard's `width` (7) to its measured width if it is current, else 0. The list's `computedWidth` (810, `direction="true"`) is then the current item's width, in the main view model, for every item to read.
+- The height is free for a second number: for example the width of the item that is leaving (`height` (8), read back with 811).
+- What an item draws must not depend on that size: put it in an absolute `LayoutComponent`. The row still pushes the items after the current one to the right, so bind their content's `positionLeft` (516) to minus the current width.
+
+Example: [`swipe_items`](../examples/swipe_items/main.rml).
+
 ### Equal slots from a list
 
 However many items there are, they share one row equally. Example: [`equal_slots`](../examples/equal_slots/main.rml).
