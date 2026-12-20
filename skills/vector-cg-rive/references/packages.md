@@ -42,7 +42,15 @@ Brand colours (and logos, contract 1.9+) live in a **global view model with the 
 
 Shared colours and one font don't make a package. Viewers notice the shapes and where things sit, so a new graphic can bind every brand colour and still look foreign.
 
-**Before you build,** render every existing graphic in the package and look at them together, then read the package's style sheet. If it has none, write one (`<package>/STYLE.md`) from the RML, not by eye, and show it to the user. Record:
+**Two or more graphics in the same style need a style sheet,** `<package>/STYLE.md`, whether or not anyone calls them a package:
+
+- **Asked for several at once:** agree the look on the first graphic, write the style sheet from it, then build the others from the sheet.
+- **Asked for a second one later** ("make a bug to match the lower third"): write the sheet from the first graphic before you start the second.
+- **Adding to a set that has no sheet:** write one from what's there.
+
+Take the numbers from the RML, not by eye, and show the sheet to the user. A one-off graphic doesn't need one.
+
+**Before you build,** render every existing graphic in the package and look at them together, then read the style sheet. It records:
 
 - **Colours:** what each brand colour is used for, and which text colour goes on it.
 - **Shapes:** the slant or corner radius, **which ends or corners have it**, outlines, and accents (slashes, rules, stripes) with their widths, gaps and angles.
