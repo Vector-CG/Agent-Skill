@@ -1,0 +1,42 @@
+<Rive version="1" kind="fragment">
+    <!-- SPAWNING BARS: a script (bars.luau) keeps a set number of slanted bars sliding right. When one has left the
+         frame it is removed, and a new one with a random width and speed comes in on the left. It never repeats, and
+         every take starts with a different set.
+         - The script only draws the bars. The background, the fields and everything else stay in the RML.
+         - ScriptedDrawable is drawn in its place in the tree like any shape, and a ClippingShape clips it.
+         - ScriptInput children feed the script's fields of the same NAME (nothing checks the names). onAir is bound, so
+           the bars start on the take and stop after the Out; count and color could be bound or keyed the same way.
+         - Scripts run only when signed, so build with "publish" for the engine. The engine must support scripting.
+         - The CLI uses a fixed random seed for screenshots (another one: seed=2), so a capture is the same every time.
+         For a version without a script, which repeats, see sliding_bars.
+         Try: render with onAir=true at advance 2, 600 and 18000 (frames): the bars stay evenly spread. -->
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <ScriptAsset file="bars.luau" name="bars" id="1:90"/>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <ScriptedDrawable x="0" y="0" scriptAssetId="1:90" name="Bars" id="2:1">
+            <ScriptInputBoolean propertyValue="false" name="onAir"><DataBindContext sourcePathIds="1:1-1:10" propertyKey="245"/></ScriptInputBoolean>
+            <ScriptInputNumber propertyValue="8" name="count"/>
+            <ScriptInputColor propertyValue="FF5A5A5A" name="color"/>
+        </ScriptedDrawable>
+        <Shape x="960" y="540" name="Background" id="2:4">
+            <Rectangle width="1920" height="1080"/>
+            <Fill><SolidColor colorValue="FF2A2A2A"/></Fill>
+        </Shape>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Main">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Rest" id="1:120"/>
+    </Artboard>
+</Rive>

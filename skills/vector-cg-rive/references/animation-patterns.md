@@ -10,6 +10,7 @@ Related: matching a reference video and frame-by-frame review are in [design-mat
 - [Sub-elements with their own In/Out](#sub-elements-with-their-own-inout)
 - [A looping animation chosen by a boolean, starting after another lands](#a-looping-animation-chosen-by-a-boolean-starting-after-another-lands)
 - [A background that slides for ever](#a-background-that-slides-for-ever)
+- [Spawning pieces with a script](#spawning-pieces-with-a-script)
 - [A blinking dot](#a-blinking-dot)
 - [Wipes and reveals with clips](#wipes-and-reveals-with-clips)
 - [An In and Out that follow the text's length](#an-in-and-out-that-follow-the-texts-length)
@@ -88,17 +89,34 @@ An exit-time transition can carry a condition: put `enableExitTime="true" exitTi
 
 ## A background that slides for ever
 
-Bars (or any repeating shapes) that drift across a full-screen graphic for as long as it's up, each at its own speed, with no visible join. Example: [`sliding_bars`](../examples/sliding_bars/main.rml).
+Bars (or any repeating shapes) that drift across a full-screen graphic for as long as it's up, each at its own speed, with no visible join. Example: [`sliding_bars`](../examples/sliding_bars/main.rml). It repeats after one loop, and takes hundreds of keys; where the engine runs scripts, [spawning the bars](#spawning-pieces-with-a-script) is shorter and never repeats.
 
 - **One shape per bar,** the full height of the frame and never cut into pieces. Where something sits in front, draw it on top, or clip the bars ([see-through windows](layout-recipes.md#see-through-windows)).
 - **Wrap off screen.** Key each bar's `x` from just off the left to just off the right (add the distance it leans), with a `hold` key at the end and the start value on the next frame. Nobody sees the jump.
 - **No seam:** every bar makes a whole number of laps in the loop, and ends on the `x` it started from. A bar starting at `x0` first wraps at `(end − x0) / travel × lap` frames, then once per lap.
 - **Make the loop long.** Speeds come from the lap counts, so a short loop allows only a few speeds, and the pattern soon repeats. Sports Talk uses 36000 frames (10 minutes at 60 fps).
+- **Match the slant to the package.** Bars at another angle than the name bars and slashes looked foreign. Changing the angle changes more than the angle: going from 45° to 15° off upright, the same bars look a third thicker, and fewer are in frame. Scale their widths and travel by about 0.7 to keep the look.
+- **Accent bars behind a list pull the eye** to the gaps between the rows, and merge with accent slashes at the same slant. If the backing panel goes, use only quiet tones.
+- **Two sets in opposite directions** add depth. To turn a bar round, mirror its keys in time.
 - **Vary everything:** speed, width and spacing. Bars moving together at one speed looked stiff; different speeds fixed it. Keep the accent colour to a few bars and put the rest in a quiet tone, slower and behind. There, 4 accent bars at 57 to 103 px per second run in front of 11 dark ones at 17 to 74.
 - **Its own layer,** with a one-frame rest state and the loop, switched by `onAir`. It starts from frame 0 on every take and never touches the In or Out.
 - **Keep it out of the gaps.** Movement between the rows of a list distracts: put a plain backing panel in the background colour behind the list, with equal padding all round.
 - **The same in every full-screen graphic** of a package: copy the bars, the layer and the timeline unchanged.
 - **Check** that the frame at the loop's end matches frame 0, and look at `GET /api/performance` with it on air: it draws on every frame.
+
+## Spawning pieces with a script
+
+For pieces that come and go at random for as long as the graphic is up: background bars, sparks, confetti. A timeline can only repeat a fixed set; a script can remove a piece that has left the frame and create a new random one. Example: [`spawning_bars`](../examples/spawning_bars/main.rml). Read [the rules for scripts](contract-rules.md#luau-scripts) first.
+
+- **Script only the moving pieces.** A `ScriptedDrawable` sits among ordinary shapes, in the same draw order, and a `ClippingShape` clips it. Text, fields and In/Out stay in the RML.
+- **Keep the number fixed:** replace each piece as it leaves, so the drawing cost is known.
+- **Start on the take.** Bind `onAir` to an input. Off air, `advance` returns `false` and the script sleeps until an input changes. On a take, make a new first set, already spread over the frame.
+- **Bars bunch up.** With random speeds alone, an hour's simulation left gaps of up to half the frame. Making new bars wait at the edge fixes only the entry. Also let each bar speed up a little when the gap ahead is wider than the one behind, and slow down when it's narrower: the widest gap fell from about 1000 px to 400, and it still looks random.
+- **Tune it with a simulation:** copy the rule into a few lines of Python and measure the widest gap over an hour. It takes seconds; watching a render doesn't show the rare bad moment.
+- **Move by `seconds`,** not by a fixed step per frame.
+- **Build each path once** and move it with `renderer:transform`. A path mustn't change after it has been drawn in a frame.
+- **Colours:** bind a `ScriptInputColor` (`propertyKey="836"`) to the brand global, as for any fill.
+- **Check** frames at the start, 5 and 30 minutes in (`--advance=108000`), two takes on the engine (the sets must differ; the CLI always draws the same one), and `GET /api/performance`.
 
 ## A blinking dot
 
