@@ -8,6 +8,7 @@ A show package is a set of graphics (bug, lower thirds, tease, multi-box and so 
 - [Shared brand globals](#shared-brand-globals)
 - [Keep the look consistent](#keep-the-look-consistent)
 - [Plan the screen across graphics](#plan-the-screen-across-graphics)
+- [Compare sizes with everything up](#compare-sizes-with-everything-up)
 - [Check the overlaps with a composite](#check-the-overlaps-with-a-composite)
 - [Measure the ink](#measure-the-ink)
 - [Test them together in the engine](#test-them-together-in-the-engine)
@@ -73,8 +74,22 @@ Take the numbers from the RML, not by eye, and show the sheet to the user. A one
 Graphics on different layers share one frame, so decide early where each one lives and which may air together:
 
 - Write the plan down as rectangles in screen pixels: "bug: top left, y 64–128; lower third: y 884 to title safe; multi-box: boxes and name tags end at y 842".
+- **Ask which safe area each graphic sits on,** and write it in the style sheet: title safe (90%: x 96 to 1824, y 54 to 1026) or action safe (93%: x 67 to 1853, y 38 to 1042). Keep text inside title safe either way; a panel edge or logo box may sit on action safe. Some people call the 90% line action safe, so confirm the pixel numbers.
+- **List the pairs that share a spot** (a score bug and an "up next" bug both top left, a name and a headline both bottom left) and tell the user early. For each pair choose: never up together, a position field on one of them, or a permanent place of its own.
 - Note the deliberate overlaps too, for example "the single 16:9 replay box runs under the topic bar".
 - Size each graphic's growth caps from the plan (a text `maxWidth`, an anchor box ending at title safe) so long data can't run into a neighbour.
+
+## Compare sizes with everything up
+
+Graphics that each look right alone can look mismatched together: one label at 34 px beside another at 30, or the top bugs drawn at full size over lower thirds at 75%. Do this on the stills, before any animation:
+
+1. **Put every graphic that can share the screen up at once,** each on its own layer of a test engine, or as a composite of CLI renders. If two share a spot, move one in a temporary copy, and say so.
+2. **List every text size and bar height in screen pixels:** the RML size × the wrapper's scale. The same `fontSize` in two files isn't the same size on air if their wrappers differ.
+3. **Match by role.** Labels with the same job get the same size and the same tab height; the main line of each graphic follows its importance. Show the user the table with the picture.
+4. **Agree one scale for the set,** and write it and any exceptions in the style sheet.
+5. Resize with [Resize a finished graphic](layout-recipes.md#resize-a-finished-graphic).
+
+On a test engine: check `mcp.onAirLock` in `GET /api/status` first, use layers nobody else is using (`POST /api/layers/<n>/graphic/load`, then `/continue`), and replace only what you loaded yourself. A higher layer draws on top.
 
 ## Check the overlaps with a composite
 

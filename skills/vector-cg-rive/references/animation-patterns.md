@@ -8,6 +8,7 @@ Related: matching a reference video and frame-by-frame review are in [design-mat
 
 - [Sub-elements with their own In/Out](#sub-elements-with-their-own-inout)
 - [A looping animation chosen by a boolean, starting after another lands](#a-looping-animation-chosen-by-a-boolean-starting-after-another-lands)
+- [A background that slides for ever](#a-background-that-slides-for-ever)
 - [Wipes and reveals with clips](#wipes-and-reveals-with-clips)
 - [Designing the Out](#designing-the-out)
 
@@ -64,6 +65,20 @@ Example: chevrons that pulse on whichever side a boolean selects (`leftChevrons`
 | (Wait, Standby, On) | | → Hidden on the shot clock's out trigger or the graphic's out trigger |
 
 An exit-time transition can carry a condition: put `enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"` on the `StateTransition` and the condition inside it. Entering On always starts the loop from frame 0, so turning a side on mid-show plays the loop on from its first element. One layer per side means either side, both or neither can run.
+
+## A background that slides for ever
+
+Bars (or any repeating shapes) that drift across a full-screen graphic for as long as it's up, each at its own speed, with no visible join. Example: [`sliding_bars`](../examples/sliding_bars/main.rml).
+
+- **One shape per bar,** the full height of the frame and never cut into pieces. Where something sits in front, draw it on top, or clip the bars ([see-through windows](layout-recipes.md#see-through-windows)).
+- **Wrap off screen.** Key each bar's `x` from just off the left to just off the right (add the distance it leans), with a `hold` key at the end and the start value on the next frame. Nobody sees the jump.
+- **No seam:** every bar makes a whole number of laps in the loop, and ends on the `x` it started from. A bar starting at `x0` first wraps at `(end − x0) / travel × lap` frames, then once per lap.
+- **Make the loop long.** Speeds come from the lap counts, so a short loop allows only a few speeds, and the pattern soon repeats. Sports Talk uses 36000 frames (10 minutes at 60 fps).
+- **Vary everything:** speed, width and spacing. Bars moving together at one speed looked stiff; different speeds fixed it. Keep the accent colour to a few bars and put the rest in a quiet tone, slower and behind. There, 4 accent bars at 57 to 103 px per second run in front of 11 dark ones at 17 to 74.
+- **Its own layer,** with a one-frame rest state and the loop, switched by `onAir`. It starts from frame 0 on every take and never touches the In or Out.
+- **Keep it out of the gaps.** Movement between the rows of a list distracts: put a plain backing panel in the background colour behind the list, with equal padding all round.
+- **The same in every full-screen graphic** of a package: copy the bars, the layer and the timeline unchanged.
+- **Check** that the frame at the loop's end matches frame 0, and look at `GET /api/performance` with it on air: it draws on every frame.
 
 ## Wipes and reveals with clips
 

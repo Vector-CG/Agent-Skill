@@ -86,11 +86,11 @@ skills/vector-cg-rive/
     rml-contract-recipes.md      RML for each renderer-contract construct
     layout-recipes.md            equal rows and columns, panels fitted to text, following an edge, wrapping, squeezing, caps, slanted ends, fitted images, windows
     data-recipes.md              converters, formulas, registers, components, lists
-    packages.md                  several graphics together: consistent look, brand globals, screen plan, layers
+    packages.md                  several graphics together: consistent look, brand globals, screen plan, comparing sizes, layers
     testing.md                   CLI rehearsal, test plan and engine check, step by step
     test-plan.md                 what the graphics test plan checks, and its pass/fail rules
     memory-map-graphics.md       graphics fed from the memory map, In/Out on triggers
-    animation-patterns.md        sub-element In/Outs, selectable loops, clip wipes, designing the Out
+    animation-patterns.md        sub-element In/Outs, selectable loops, sliding background, clip wipes, designing the Out
     design-matching.md           building from a design image (list, measure, compare), reference videos, AR
     video-out.md                 CLI renders, recording the engine's NDI output, MP4s for Slack/web
     editor-round-trip.md         working with designers in the Rive editor (push / pull)

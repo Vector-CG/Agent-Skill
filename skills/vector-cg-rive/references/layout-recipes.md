@@ -8,10 +8,12 @@ Each recipe has a minimal project in [`examples/`](../examples/). It shows that 
 
 - [Basics: layout boxes in RML](#basics-layout-boxes-in-rml)
 - [Rows and columns: equal spacing](#rows-and-columns-equal-spacing)
+- [Lines between list items only](#lines-between-list-items-only)
 - [A panel that grows with its text](#a-panel-that-grows-with-its-text)
 - [Wrap to two lines instead of shrinking](#wrap-to-two-lines-instead-of-shrinking)
 - [Squeeze long text in width only](#squeeze-long-text-in-width-only)
 - [Hard cap at title safe](#hard-cap-at-title-safe)
+- [Resize a finished graphic](#resize-a-finished-graphic)
 - [Slanted ends and outlines on a growing panel](#slanted-ends-and-outlines-on-a-growing-panel)
 - [Follow another element's edge](#follow-another-elements-edge)
 - [Switch corner or size with a pose](#switch-corner-or-size-with-a-pose)
@@ -44,6 +46,30 @@ Matching items in a row or column (cards, stats, sponsor slots, table rows) get 
 - **The count follows data:** use a list, [equal slots](data-recipes.md#equal-slots-from-a-list).
 
 Shapes that aren't worth a layout (tick marks, pips) can sit at plain x values, if those are start + n × step with one step.
+
+## Lines between list items only
+
+A rule drawn at the bottom of every row leaves an extra one under the last. A row doesn't know it's the last, but it does know it's the first: draw the rule at the **top** of the row, in the gap above it, and hide it on row 0.
+
+- Give the item's view model an item index ([data-recipes.md](data-recipes.md#one-item-per-step-and-stepcount-from-the-list)).
+- Bind the rule's opacity (18) to the index through To Number, then `min(1, index)`: 0 on the first row, 1 on the rest. It follows when items are added, removed or reordered.
+
+```xml
+<DataConverterToNumber name="To Number" id="3:1"/>
+<DataConverterFormula name="Not First Formula" id="3:2">
+    <FormulaTokenFunction functionType="min"/>
+    <FormulaTokenValue operationValue="1"/>
+    <FormulaTokenArgumentSeparator/>
+    <FormulaTokenInput/>
+    <FormulaTokenParenthesisClose/>
+</DataConverterFormula>
+<DataConverterGroup name="Not First" id="3:3">
+    <DataConverterGroupItem converterId="3:1"/>
+    <DataConverterGroupItem converterId="3:2"/>
+</DataConverterGroup>
+```
+
+Check it with one item, and with the most the list will hold.
 
 ## A panel that grows with its text
 
@@ -83,6 +109,18 @@ The panel grows with its text up to a cap. Past the cap the text gets narrower b
 Make the anchor box end exactly at the safe edge (x 1824 for a 5% inset at 1920). Then set the text's `maxWidth` to the anchor width minus every fixed piece and padding in the row. The row then can't pass the edge with any text. Measured: the row stops at x 1823 in both the CLI and the engine.
 
 If the graphic sits in a scaled wrapper, work in the wrapper's units, and measure the ink on a render rather than trusting the RML numbers ([packages.md](packages.md#measure-the-ink)).
+
+## Resize a finished graphic
+
+"Make it 75%" means: smaller, still on its safe-area line, with the package's fixed sizes unchanged. Scale one wrapper `Node` (`scaleX` = `scaleY` = `s`) around everything, then put right what the scale moved. Don't retype every size.
+
+1. **Say what the percentage is of.** 75% of the current size and 75% of the drawn size differ if the wrapper is already scaled (0.85 × 0.75 = 0.64). Give the resulting text sizes in screen pixels.
+2. **Keep the edges on their lines.** For an edge at `a` inside the wrapper that must sit at `A` on screen, the wrapper's `x` = `A − a × s`; the same for `y` with the bottom edge. Count half the outline, which sticks out.
+3. **Put the limits back.** Title safe inside the wrapper is `(1824 − x) / s`. Work out the anchor width, row width, text `maxWidth` and any cap formulas from it again, with the default values of the hidden numbers they feed. Otherwise long text stops short, or runs past title safe.
+4. **Keep the fixed sizes.** Anything the package draws at one size on every graphic (outlines, rules, accent slashes and their gaps) is divided by `s`: a 2 px outline is 2.667 at 75%. Their cells change width too, so do these before step 3.
+5. **Check on a render,** by measuring the ink ([packages.md](packages.md#measure-the-ink)): the usual text, the longest text, and each layout option (logo on and off, left and right corner). An option with its own start position can land outside the safe area when the main one doesn't.
+
+Then update the scale and the numbers in the style sheet.
 
 ## Slanted ends and outlines on a growing panel
 
