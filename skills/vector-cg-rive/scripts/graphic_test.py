@@ -167,9 +167,20 @@ def copy_project(src, dst):
             open(fn, "w", encoding="utf-8").write(new)
 
 
+def list_item_models(project):
+    """Ids of the view models used only as list items (not also nested as a field)."""
+    items, nested = set(), set()
+    for fn in rml_files(project):
+        text = open(fn, encoding="utf-8").read()
+        items.update(attrs(t).get("viewModelId") for t in re.findall(r"<ViewModelInstanceListItem\b[^>]*>", text))
+        nested.update(re.findall(r'\bviewModelReferenceId="([^"]+)"', text))
+    return items - nested - {None}
+
+
 def property_paths(project):
-    """property id -> field path as the CLI names it (name, or globals/<VM>/<name>)."""
-    paths = {}
+    """property id -> field path as the CLI names it (name, or globals/<VM>/<name>). A list
+    item's field is "<VM>[]/<name>", so a row's "label" is never taken for the graphic's own."""
+    paths, items = {}, list_item_models(project)
     for fn in rml_files(project):
         text = open(fn, encoding="utf-8").read()
         for m in re.finditer(r"<ViewModel\b([^>]*)>(.*?)</ViewModel>", text, re.S):
@@ -178,7 +189,8 @@ def property_paths(project):
             for p in re.finditer(r"<ViewModelProperty\w*\b([^>]*)/?>", m.group(2)):
                 a = attrs(p.group(1))
                 if "id" in a and "name" in a:
-                    paths[a["id"]] = (f"globals/{vm.get('name')}/{a['name']}" if glob else a["name"])
+                    paths[a["id"]] = (f"globals/{vm.get('name')}/{a['name']}" if glob else
+                                      f"{vm.get('name')}[]/{a['name']}" if vm.get("id") in items else a["name"])
     return paths
 
 
