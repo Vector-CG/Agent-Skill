@@ -2,7 +2,7 @@
 
 How to make panels, text and pictures size themselves from the data, with Rive layout rather than binds or scripts.
 
-Each recipe has a minimal project in [`examples/`](../examples/). It shows that one technique on plain grey shapes, with no look to copy. Build the example, change its fields, and read its header comment before you use the technique in a graphic. Every example has been rendered in the CLI and loaded in the engine (contract 1.10).
+Each recipe has a minimal project in [`examples/`](../examples/). It shows that one technique on plain grey shapes, with no look to copy. Build the example, change its fields, and read its header comment before you use the technique in a graphic. Every example has been rendered in the CLI and loaded in the engine (contract 1.10), except `squeeze_text`: that technique was played in the engine as part of a full graphic.
 
 ## Contents
 
@@ -10,6 +10,7 @@ Each recipe has a minimal project in [`examples/`](../examples/). It shows that 
 - [Rows and columns: equal spacing](#rows-and-columns-equal-spacing)
 - [A panel that grows with its text](#a-panel-that-grows-with-its-text)
 - [Wrap to two lines instead of shrinking](#wrap-to-two-lines-instead-of-shrinking)
+- [Squeeze long text in width only](#squeeze-long-text-in-width-only)
 - [Hard cap at title safe](#hard-cap-at-title-safe)
 - [Slanted ends and outlines on a growing panel](#slanted-ends-and-outlines-on-a-growing-panel)
 - [Switch corner or size with a pose](#switch-corner-or-size-with-a-pose)
@@ -60,6 +61,21 @@ In a fixed-height bar, long text wraps onto a second line before it shrinks. Exa
 - One `Text` with `wrapValue="wrap"` and `overflowValue="fitFontSize"`. Its participant is `hug`/`hug` with **both** `maxWidth` (the cap) and `maxHeight` (the bar's text height), each with `*UnitsValue="points"`. It stays on one line while that's the larger size, then wraps, then shrinks.
 - **These collapse the box to one word's width** (hug measures min-content): wrap with a `fixed` participant height, with `hugUnbounded`, with `sizingValue="autoHeight"`, or with `fitFontSizeResizesBox="false"`.
 - Wrap with `overflowValue="visible"` grows the box taller instead.
+
+## Squeeze long text in width only
+
+The panel grows with its text up to a cap. Past the cap the text gets narrower but keeps its full height. Rive has no setting for this (`fitFontSize` shrinks both directions), so bind the text's `scaleX`. Example: [`squeeze_text`](../examples/squeeze_text/main.rml).
+
+- **Measure:** a hidden copy of the text (opacity 0, same font, size and weight) in a `hug`/`hug` participant with `hugUnbounded="true"` and no `maxWidth`. It writes `computedWidth` (810, `direction="true"`) into a hidden number, `_textW`.
+- **Squeeze:** the visible text's `scaleX` (16) = `min(1, cap / max(1, _textW))`.
+- **Panel:** `width` (7) = `min(cap, _textW)` + padding. Use the same cap in both formulas.
+- **Keep the visible text outside every `LayoutComponent`.** Inside one, the layout sets the text's width: it then measures the panel instead of itself, the panel sticks at full width and long text runs out of it. Place the text with `x`/`y`, `originY="0.5"` at the panel's centre, above the panel in the drawing order.
+- **A cap that follows data** (the box a tag sits on, a slot shared by several names): put the cap in a hidden number, then read it inside both formulas with a bound token, `<FormulaTokenValue><DataBindContext sourcePathIds="6:1-6:15" propertyKey="777"/></FormulaTokenValue>`, while the input stays `_textW`. Both update live when the cap changes. If the cap is itself the result of a converter (a slot width from a list's length), bind it to the `width` of a hidden box and write that box's `computedWidth` into the number.
+- **In a reused component or list item,** keep `_textW` and the cap in that component's own view model, so each copy squeezes by itself.
+- **In a row with end cells and a slash,** put an empty box in the text's place inside the hugging body, with its `width` bound to `min(cap, _textW)`. The body, ends and slash then follow as before. Don't rely on `maxWidth` to cap that box: a fixed-width box with a bound `maxWidth` in a hugging row ran on at full width.
+- **Limit the squeeze:** letters distort (thin uprights, a steeper italic). In a heavy italic, 65% looked like a condensed font and 39% looked squashed. To stop at 60% and then shrink evenly, also bind `scaleY` (17) to `min(1, (cap / 0.6) / max(1, _textW))`.
+
+**Which way to fit long text:** `fitFontSize` ([above](#a-panel-that-grows-with-its-text)) keeps the letter shapes but long text gets small; [two lines](#wrap-to-two-lines-instead-of-shrinking) suits sentences; a squeeze keeps names big in a tall one-line bar.
 
 ## Hard cap at title safe
 

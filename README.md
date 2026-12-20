@@ -84,7 +84,7 @@ skills/vector-cg-rive/
     setup.md                     installing the Rive CLI, signing in, workspaces, finding Rive docs
     contract-rules.md            rules that build clean but break the contract, render or engine
     rml-contract-recipes.md      RML for each renderer-contract construct
-    layout-recipes.md            equal rows and columns, panels fitted to text, wrapping, caps, slanted ends, fitted images, windows
+    layout-recipes.md            equal rows and columns, panels fitted to text, wrapping, squeezing, caps, slanted ends, fitted images, windows
     data-recipes.md              converters, formulas, registers, components, lists
     packages.md                  several graphics together: consistent look, brand globals, screen plan, layers
     testing.md                   CLI rehearsal, test plan and engine check, step by step
@@ -150,7 +150,7 @@ Ask for a graphic, for example *"make a two-line lower third with a name and tit
 
 1. Start from `templates/lower_third` and write the art, fields and timelines in RML.
 2. `rive <dir> --verify` after every edit, then `rive <dir> --publish` to write `build/<name>.riv`.
-3. Run the test plan headlessly and check the contact sheet:
+3. **At the very end,** once the look and the animation are approved, run the test plan headlessly and check the contact sheet. Don't run it while you're still iterating: it slows the creative work down, and the next change makes its results stale.
    ```
    python <skill-dir>/scripts/graphic_test.py <project dir>
    ```

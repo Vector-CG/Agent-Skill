@@ -6,7 +6,7 @@ Every graphic is tested against this plan before hand-off. The results go back t
 
 | Mode | Renderer | Time | Use it |
 |---|---|---|---|
-| default | Rive CLI, headless | ~20 s | Once the graphic is confirmed, and after fixing what it found |
+| default | Rive CLI, headless | ~20 s, or 2–3 min with many fields | Once the graphic is confirmed, and after fixing what it found |
 | `--engine` | VECTOR CG **test** engine, over its REST API | ~2 min | Sign-off: the contact sheet that goes to the user. Ask before running it |
 
 **Run the plan only on a confirmed graphic,** meaning the user has approved the look and the animation, or said it's ready for testing. Don't run it after every iteration: while the design is still changing, each run is stale by the next change. Check iterations with `--verify`, `inspect` and captures of what changed ([testing.md](testing.md), steps 2–3). Once the full plan has run, a later small fix needs only the cases it could affect, then one final full run before hand-off.

@@ -1,0 +1,92 @@
+<Rive version="1" kind="fragment">
+    <!-- SQUEEZE TEXT: a panel that grows with its text up to a cap, then the text gets narrower
+         at full height. (Rive's own fitFontSize shrinks width and height together: see hug_panel.)
+         - Measure: a hidden copy of the text, hugging and unbounded, writes its natural width into
+           _textW (computedWidth 810, direction="true").
+         - Text: bound scaleX (16) = min(1, 600 / _textW). It sits OUTSIDE any LayoutComponent:
+           inside one, the layout sets its width, so _textW would read the panel, not the text.
+         - Panel: bound width (7) = min(600, _textW) + 48 of padding.
+         The cap (600) is in both formulas: change it in both.
+         Try: rive . --data=label="A MUCH LONGER LABEL THAT HITS THE CAP" --screenshot=build/long.png -->
+    <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyString name="label" id="1:12"/>
+        <ViewModelPropertyNumber name="_textW" id="1:13"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceString propertyValue="BREAKING" viewModelPropertyId="1:12"/>
+            <ViewModelInstanceNumber propertyValue="1" viewModelPropertyId="1:13"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <!-- min(1, 600 / max(1, _textW)): max keeps an empty text from dividing by 0. -->
+    <DataConverterFormula name="Squeeze" id="3:1">
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenValue operationValue="600"/>
+        <FormulaTokenOperation operationType="divide"/>
+        <FormulaTokenFunction functionType="max"/>
+        <FormulaTokenValue operationValue="1"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenInput/>
+        <FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- 48 + min(600, _textW) -->
+    <DataConverterFormula name="Panel Width" id="3:2">
+        <FormulaTokenValue operationValue="48"/>
+        <FormulaTokenOperation operationType="add"/>
+        <FormulaTokenFunction functionType="min"/>
+        <FormulaTokenValue operationValue="600"/>
+        <FormulaTokenArgumentSeparator/>
+        <FormulaTokenInput/>
+        <FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <!-- Visible text: the panel's left edge (96) + 24, and the panel's vertical centre. -->
+        <Text x="120" y="160" originX="0" originY="0.5" wrapValue="noWrap" name="Label" id="2:5">
+            <DataBindContext sourcePathIds="1:1-1:13" propertyKey="16" converterId="3:1"/>
+            <TextStylePaint fontSize="44" fontAssetId="1:90" id="2:6">
+                <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                <TextStyleAxis tag="2003265652" axisValue="700"/>
+            </TextStylePaint>
+            <TextValueRun styleId="2:6" text="LABEL-LITERAL">
+                <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+            </TextValueRun>
+        </Text>
+        <LayoutComponent width="200" height="80" styleId="2:4" name="Panel" id="2:3">
+            <DataBindContext sourcePathIds="1:1-1:13" propertyKey="7" converterId="3:2"/>
+            <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" positionTypeValue="absolute"
+                                  positionLeft="96" positionLeftUnitsValue="points" positionTop="120" positionTopUnitsValue="points" name="Panel Style" id="2:4"/>
+            <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
+        </LayoutComponent>
+        <!-- Hidden copy that measures: same font, size and weight as the visible text. -->
+        <LayoutComponent width="0" height="1" opacity="0" styleId="2:11" name="Measure Box" id="2:10">
+            <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" positionTypeValue="absolute"
+                                  positionLeft="0" positionLeftUnitsValue="points" positionTop="0" positionTopUnitsValue="points" name="Measure Box Style" id="2:11"/>
+            <Text wrapValue="noWrap" name="Label Measure" id="2:12">
+                <DataBindContext sourcePathIds="1:1-1:13" propertyKey="810" direction="true"/>
+                <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" hugUnbounded="true"/>
+                <TextStylePaint fontSize="44" fontAssetId="1:90" id="2:13">
+                    <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                    <TextStyleAxis tag="2003265652" axisValue="700"/>
+                </TextStylePaint>
+                <TextValueRun styleId="2:13" text="MEASURE-LITERAL">
+                    <DataBindContext sourcePathIds="1:1-1:12" propertyKey="268"/>
+                </TextValueRun>
+            </Text>
+        </LayoutComponent>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="1:112"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="1:120" x="200" id="1:112"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="1:120"/>
+    </Artboard>
+</Rive>
