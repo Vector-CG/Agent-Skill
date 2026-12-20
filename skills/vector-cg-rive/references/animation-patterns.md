@@ -20,6 +20,7 @@ Related: matching a reference video and frame-by-frame review are in [design-mat
 - [A full-screen graphic that stays up from load](#a-full-screen-graphic-that-stays-up-from-load)
 - [A panel that flips over](#a-panel-that-flips-over)
 - [Designing the Out](#designing-the-out)
+- [Sound lands one frame late](#sound-lands-one-frame-late)
 - [Judging a move](#judging-a-move)
 
 ## Build it ready to animate
@@ -233,6 +234,14 @@ When reversing keys, mirror each ease. A cubic `(x1,y1,x2,y2)` played backwards 
 - **Tell the user what changes for the operator:** loading puts it on screen; Out doesn't clear it, only an unload or another load on that layer does; the engine lists it as "cued" while it's showing.
 - **Send the layout with the load** (`"fields": {"layout": "Two 1:1"}` in the LOAD body), or viewers see the default first.
 - **The "blank when cued" and "blank after Out" checks fail by design.** Say so in the report and in the package's style sheet; don't change the scripts, and still read every other result.
+
+## Sound lands one frame late
+
+Rive applies audio triggers once per frame, so a sound fired on frame N (by an `AudioEvent` keyed in a timeline, a state change, a listener or a script) starts playing on frame N+1, not on frame N.
+
+- **To land a sound on a visual hit** (a slash arriving, a panel flipping), fire it one frame earlier than the hit.
+- **A sound fired by the first frame of a state** (for example the In starting on CONTINUE) can't be moved earlier, so it always starts one frame after the picture. Say so if the user needs it frame-accurate.
+- **Check it by frames, not by ear:** the frame the trigger fires on and the frame the audio starts on should differ by exactly one.
 
 ## Judging a move
 
