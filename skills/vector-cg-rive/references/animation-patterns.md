@@ -6,6 +6,7 @@ Related: matching a reference video and frame-by-frame review are in [design-mat
 
 ## Contents
 
+- [Build it ready to animate](#build-it-ready-to-animate)
 - [Sub-elements with their own In/Out](#sub-elements-with-their-own-inout)
 - [A looping animation chosen by a boolean, starting after another lands](#a-looping-animation-chosen-by-a-boolean-starting-after-another-lands)
 - [A background that slides for ever](#a-background-that-slides-for-ever)
@@ -15,6 +16,21 @@ Related: matching a reference video and frame-by-frame review are in [design-mat
 - [Swipe from one list item to the next](#swipe-from-one-list-item-to-the-next)
 - [Designing the Out](#designing-the-out)
 - [Judging a move](#judging-a-move)
+
+## Build it ready to animate
+
+Users often want the look first and the animation later, so a new graphic cuts in and out to begin with. Build it so the movement can be added without redrawing it. In one package, two finished graphics had to have their bars rebuilt before they could move, because the bars were the fills of layout boxes.
+
+**Ask once, with your other questions:** will it animate later, and roughly how (wipe, slide, a change between list items)? If the user doesn't know yet, still build it this way.
+
+- **Draw a bar or panel as a `Shape`, not as a layout box's own `Fill`.** A clip doesn't cut that fill ([why](#wipes-and-reveals-with-clips)), so the bar could never wipe on. Let the layout box size itself to the text with no fill, read its `computedWidth` (810) into a hidden number with `direction="true"`, and bind the right-hand corners of the shape to that number. The bar in [`swipe_items`](../examples/swipe_items/main.rml) is drawn this way. The fill of a layout box is fine for a panel that will only ever cut or fade.
+- **Group what will move together,** with names a person would use: the bar, the text, the label tab, the accent slash. Put them all in one wrapper that can hide the whole graphic.
+- **Let the layout place, and let timelines move something inside it.** Keep a `Node` inside each layout box for the part that will move, and key the `Node`. Don't key the position or size of the box that the layout works out.
+- **Put the states in now, as cuts:** Hidden, In and Out on the component, and steps on their own layer. Hidden must be completely empty. Animating it later means filling in the timelines, not rewiring the state machine.
+- **If list items replace each other,** draw them all in the same place, and let each one compare its own index with `step`. A swipe or a crossfade then needs only new timelines.
+- **Share one move across a package.** Once the first graphic's animation is approved, write it in the Motion section of the style sheet, and use it for the rest.
+
+**Stop there.** Leave out clocks, clip shapes, timing formulas and spare timelines until the user asks for movement. They're a lot of markup for a move nobody has chosen. Tell the user at hand-off that the graphic cuts in and out for now.
 
 ## Sub-elements with their own In/Out
 

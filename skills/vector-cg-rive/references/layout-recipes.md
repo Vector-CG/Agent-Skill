@@ -128,7 +128,7 @@ Then update the scale and the numbers in the style sheet.
 A panel with slanted ends (a parallelogram) that still hugs its text. This is a shape technique; the look is yours.
 
 - **Ends:** fixed-size `LayoutComponent` cells (say 16 × 64) holding `PointsPath` shapes **without** a participant. A `PointsPath` keeps its drawn size. Given a `fill` participant it stretches, and the slant changes with the text.
-- **Body:** a hugging `LayoutComponent` between the ends, with no margins.
+- **Body:** a hugging `LayoutComponent` between the ends, with no margins. If the bar may wipe on later, draw it as one `Shape` instead ([build it ready to animate](animation-patterns.md#build-it-ready-to-animate)).
 - **No seam:** draw each end's shape 1 px into the body: for a 16 × 64 cell, left end (16,0) (17,0) (17,64) (0,64), right end (-1,0) (16,0) (0,64) (-1,64). Don't pull the body out over the ends with negative margins: its square corners then poke past the slant and leave a 1 px notch at the top left and bottom right.
 - **Touching panels share vertices exactly:** one panel's top-right x is the next one's top-left x. Any gap shows the background as a strip.
 - **Outline:** open-path strokes in the end cells (the slant plus its bit of top or bottom edge). In the body, two absolute 2 px `LayoutComponent` lines pinned with `positionLeft="-1"` and `positionRight="-1"` (1 px over each end, so the corners join), at `positionTop="-1"` and `positionBottom="-1"`.
