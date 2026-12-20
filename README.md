@@ -86,7 +86,7 @@ skills/vector-cg-rive/
     rml-contract-recipes.md      RML for each renderer-contract construct
     layout-recipes.md            equal rows and columns, panels fitted to text, wrapping, caps, slanted ends, fitted images, windows
     data-recipes.md              converters, formulas, registers, components, lists
-    packages.md                  several graphics together: brand globals, screen plan, layers
+    packages.md                  several graphics together: consistent look, brand globals, screen plan, layers
     testing.md                   CLI rehearsal, test plan and engine check, step by step
     test-plan.md                 what the graphics test plan checks, and its pass/fail rules
     memory-map-graphics.md       graphics fed from the memory map, In/Out on triggers

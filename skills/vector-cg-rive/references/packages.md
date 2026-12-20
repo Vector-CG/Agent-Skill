@@ -6,6 +6,7 @@ A show package is a set of graphics (bug, lower thirds, tease, multi-box and so 
 
 - [Layout of the work](#layout-of-the-work)
 - [Shared brand globals](#shared-brand-globals)
+- [Keep the look consistent](#keep-the-look-consistent)
 - [Plan the screen across graphics](#plan-the-screen-across-graphics)
 - [Check the overlaps with a composite](#check-the-overlaps-with-a-composite)
 - [Measure the ink](#measure-the-ink)
@@ -16,6 +17,7 @@ A show package is a set of graphics (bug, lower thirds, tease, multi-box and so 
 
 ```
 <package>/
+  STYLE.md           the shared look: shapes, arrangement, type (see below)
   assets/            the font, logos (one copy; each project references it with ../assets/…)
   status_bug/        rive.yaml, data.rml, main.rml, graphic.rml
   lower_third/
@@ -35,6 +37,28 @@ Brand colours (and logos, contract 1.9+) live in a **global view model with the 
 - A graphic may use only some of the brand's colours. The others are harmless, and `graphic_test.py` reports them as INFO ("nothing binds it").
 - Text colours that must stay legible on a brand colour are part of the brand too (`textDark`, `textLight`): pick them with the colour they sit on.
 - Details of globals and the memory map: [memory-map-graphics.md](memory-map-graphics.md), and "Global view model" in [rml-contract-recipes.md](rml-contract-recipes.md).
+
+## Keep the look consistent
+
+Shared colours and one font don't make a package. Viewers notice the shapes and where things sit, so a new graphic can bind every brand colour and still look foreign.
+
+**Before you build,** render every existing graphic in the package and look at them together, then read the package's style sheet. If it has none, write one (`<package>/STYLE.md`) from the RML, not by eye, and show it to the user. Record:
+
+- **Colours:** what each brand colour is used for, and which text colour goes on it.
+- **Shapes:** the slant or corner radius, **which ends or corners have it**, outlines, and accents (slashes, rules, stripes) with their widths, gaps and angles.
+- **Arrangement:** where labels, details and the logo sit relative to the main bar, and what overlaps what.
+- **Type:** weight and case per role.
+- **Behaviour:** what grows, shrinks or wraps, what an empty field does, and the In and Out.
+- **Known exceptions,** so nobody copies them.
+
+**While you build:**
+
+- **Reuse before inventing.** Make each part from one the package already has: a text box is the name bar made taller, not a new kind of panel. If nothing fits, ask the user before adding a new shape.
+- **The package beats a reference picture.** Take content and layout from the picture, and shapes, arrangement, type and colour from the package, unless the user says the picture is the new look. List where the two differ when you agree the elements ([design-matching.md](design-matching.md#1-list-whats-in-the-picture-and-agree-the-list)).
+- **Check that what you copy is typical.** Look for the same part in at least two other graphics. If the one you're copying is the odd one out, tell the user; don't spread it.
+- **Keep angles when sizes change.** A slant stretched with its panel is a different slant. Work out the corner from the height.
+
+**Before you show it,** put the new graphic on one sheet with the existing ones, at the same scale, and check it against the style sheet line by line. Fix what differs, or tell the user why it should. Do this on the first still: it's cheaper than after the animation. When the user changes the look, update the style sheet, and list the other graphics that now differ.
 
 ## Plan the screen across graphics
 
