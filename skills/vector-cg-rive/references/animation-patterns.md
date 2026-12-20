@@ -18,6 +18,7 @@ Related: matching a reference video and frame-by-frame review are in [design-mat
 - [A list that comes on one row after the other](#a-list-that-comes-on-one-row-after-the-other)
 - [Swipe from one list item to the next](#swipe-from-one-list-item-to-the-next)
 - [A full-screen graphic that stays up from load](#a-full-screen-graphic-that-stays-up-from-load)
+- [A panel that flips over](#a-panel-that-flips-over)
 - [Designing the Out](#designing-the-out)
 - [Judging a move](#judging-a-move)
 
@@ -199,6 +200,19 @@ On each step, a slash (or any edge) sweeps across and uncovers the next item, so
 - **Same keys in both timelines.** The two items work out the same slash from their own clocks, so Swipe In and Swipe Away must key that clock identically.
 - **An edit on air rebuilds the items,** which would play an In again: [data-recipes.md](data-recipes.md#items-are-rebuilt-when-the-list-is-edited).
 - **Keep a step under 0.7 s.** The engine ignores a CONTINUE that comes within 0.7 s of the last CONTINUE or OUT (it answers 409, "double-press lockout"), so a shorter move can't be interrupted by the next step. Don't build a queue for it.
+
+## A panel that flips over
+
+A panel turns about its long centre line: up into view, over to show its other side (a question and its answer, a name and a stat), and away. Example: [`flip_reveal`](../examples/flip_reveal/main.rml).
+
+- **One angle drives everything.** The timelines key clocks in degrees (In -90 to 0, flip 0 to 180), a formula adds them up, and hidden numbers hold its `cosine` and `sine` (the functions take radians: degrees × 0.0174533).
+- **Give it perspective.** `scaleY` alone looks like a squash. Draw the panel as a path and bind each corner: width × `600 / (600 ∓ halfHeight * sin)`, so the edge coming forward widens and the other narrows. A smaller 600 is stronger. Text can't be bent this way; `scaleY` = cos is enough for it at this speed.
+- **Swap the sides at edge-on:** front text `max(0, cos)`, back text `max(0, -cos)`. Give the back its own panel colour, or the flip looks like it returned to the same side.
+- **Darken it as it turns:** a black paint, opacity 0.55 × sin². Use a `LinearGradient`, whose `opacity` (46) can be bound.
+- **Keep the slant.** A slanted panel really turned over leans the other way. Multiply the slant by cos and it leans the same way on both sides.
+- **Ease:** most of the height comes back early in the turn, so a strong ease-out looks like a pop. Use a soft one for the In (20 frames), an even in-and-out for the flip (26), and a speeding-up Out (10).
+- **Out:** go on to the next edge-on angle from wherever it is, and stop the flip's own clock when `onAir` goes false. An Out in the middle of the In or the flip then ends edge-on and not with a jump.
+- **Rows one after the other:** use [one clock and the row's index](#a-list-that-comes-on-one-row-after-the-other) for the angle, with no timelines in the rows.
 
 ## Designing the Out
 

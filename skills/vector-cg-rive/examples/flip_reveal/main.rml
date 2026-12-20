@@ -1,0 +1,274 @@
+<Rive version="1" kind="fragment">
+    <!-- FLIP REVEAL: a panel flips up into view, flips over to show its other side on the next step, and flips away on the Out.
+         - ONE angle drives everything: _turn, in degrees. 0 = the front, 180 = the back, 90 and 270 = edge-on, so nothing to see.
+           The timelines key only three clocks: _in (-90 to 0), _flip (0 to 180) and _out (0 to 1). The Turn formula adds them up.
+         - REAL PERSPECTIVE: the panel is a path whose four corners are worked out from cos and sin of the angle. The edge coming
+           towards the viewer gets wider, the other narrower. scaleY alone looks like a squash, not a turn.
+         - The slant goes with cos, so the panel leans the same way on both sides. A panel really turned over would lean the other way.
+         - The two texts are only squashed (scaleY = cos), which is enough at this speed. Each is 0 high on the other's side.
+         - Shade: a black paint on the panel, strongest edge-on. It sells the turn more than the perspective does.
+         - The Out always goes on to the next edge-on angle, from wherever the In or the flip had got to, and leaving the air
+           stops the flip where it is. So an early Out never jumps.
+         Sizes: panel 900 x 80, slant 20. In 20 frames, flip 26, Out 10.
+         Try: onAir=true at advance 3, 6 and 30; then step=1 for 8, 13, 18 and 40 more frames.
+         Rows of a list: give the rows no timelines. Replace _in by -90 * (1 - p)^2, p = (clock - gap * index) / 20 from 0 to 1,
+         with the clock and index from staggered_list, and keep _turn, _cos and _sin in the row's view model. -->
+    <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyNumber name="stepCount" id="1:12"/>
+        <ViewModelPropertyString name="front" id="1:13"/>
+        <ViewModelPropertyString name="back" id="1:14"/>
+        <ViewModelPropertyNumber name="_in" id="1:15"/>
+        <ViewModelPropertyNumber name="_flip" id="1:16"/>
+        <ViewModelPropertyNumber name="_out" id="1:17"/>
+        <ViewModelPropertyNumber name="_turn" id="1:18"/>
+        <ViewModelPropertyNumber name="_cos" id="1:19"/>
+        <ViewModelPropertyNumber name="_sin" id="1:20"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceNumber propertyValue="2" viewModelPropertyId="1:12"/>
+            <ViewModelInstanceString propertyValue="WHO SCORED MOST?" viewModelPropertyId="1:13"/>
+            <ViewModelInstanceString propertyValue="THE ANSWER" viewModelPropertyId="1:14"/>
+            <ViewModelInstanceNumber propertyValue="-90" viewModelPropertyId="1:15"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:16"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:17"/>
+            <ViewModelInstanceNumber propertyValue="-90" viewModelPropertyId="1:18"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:19"/>
+            <ViewModelInstanceNumber propertyValue="-1" viewModelPropertyId="1:20"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <!-- Turn = rest + (edge - rest) * _out. rest = _in + _flip; edge = 90 + 180 * floor((rest + 90) / 180), the next edge-on angle -->
+    <DataConverterFormula name="Turn" id="5:1">
+        <FormulaTokenParenthesisOpen/><FormulaTokenInput/><FormulaTokenOperation operationType="add"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:16" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="add"/><FormulaTokenParenthesisOpen/><FormulaTokenParenthesisOpen/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="90"/><FormulaTokenOperation operationType="add"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="180"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenFunction functionType="floor"/><FormulaTokenParenthesisOpen/><FormulaTokenParenthesisOpen/><FormulaTokenInput/><FormulaTokenOperation operationType="add"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:16" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="90"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="divide"/><FormulaTokenValue operationValue="180"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenParenthesisOpen/><FormulaTokenInput/><FormulaTokenOperation operationType="add"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:16" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:17" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Cos = cos(_turn), 0.0174533 = degrees to radians -->
+    <DataConverterFormula name="Cos" id="5:2">
+        <FormulaTokenFunction functionType="cosine"/><FormulaTokenInput/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue operationValue="0.0174533"/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Sin = sin(_turn) -->
+    <DataConverterFormula name="Sin" id="5:3">
+        <FormulaTokenFunction functionType="sine"/><FormulaTokenInput/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue operationValue="0.0174533"/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Corners, from the panel centre. 450 and 40 = half its size, 600 = how far away the eye is (smaller = stronger perspective),
+         10 = half the slant. The slant goes with cos, so the panel leans the same way on both sides. near / far = 600 / (600 -+ 40 * sin). -->
+    <!-- Top Right X = 450 * near + 10 * cos -->
+    <DataConverterFormula name="Top Right X" id="5:4">
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="450"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="divide"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="40"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:20" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="add"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="10"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenInput/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Top Left X = -450 * near + 10 * cos -->
+    <DataConverterFormula name="Top Left X" id="5:5">
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="-450"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="divide"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="40"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:20" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="add"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="10"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenInput/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Top Y = -40 * cos * near -->
+    <DataConverterFormula name="Top Y" id="5:6">
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="-40"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenInput/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="divide"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="40"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:20" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Bottom Right X = 450 * far - 10 * cos -->
+    <DataConverterFormula name="Bottom Right X" id="5:7">
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="450"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="divide"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="add"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="40"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:20" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="10"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenInput/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Bottom Left X = -450 * far - 10 * cos -->
+    <DataConverterFormula name="Bottom Left X" id="5:8">
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="-450"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="divide"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="add"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="40"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:20" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="10"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenInput/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Bottom Y = 40 * cos * far -->
+    <DataConverterFormula name="Bottom Y" id="5:9">
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="40"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenInput/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="divide"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="600"/><FormulaTokenOperation operationType="add"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="40"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:20" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Front Face = max(0, cos): the front text, gone once the panel is past edge-on -->
+    <DataConverterFormula name="Front Face" id="5:10">
+        <FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/><FormulaTokenInput/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Back Face = max(0, -cos) -->
+    <DataConverterFormula name="Back Face" id="5:11">
+        <FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="0"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenInput/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Back Colour = 1 while the back shows, else 0 -->
+    <DataConverterFormula name="Back Colour" id="5:12">
+        <FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/><FormulaTokenInput/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue operationValue="-1000"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Shade = 0.55 * sin^2: darkest edge-on -->
+    <DataConverterFormula name="Shade" id="5:13">
+        <FormulaTokenValue operationValue="0.55"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenFunction functionType="pow"/><FormulaTokenInput/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2"/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <!-- Clocks: only their x is used. -->
+        <Node x="-90" name="Clock In" id="2:20"><DataBindContext sourcePathIds="1:1-1:15" propertyKey="13" direction="true"/></Node>
+        <Node x="0" name="Clock Flip" id="2:21"><DataBindContext sourcePathIds="1:1-1:16" propertyKey="13" direction="true"/></Node>
+        <Node x="0" name="Clock Out" id="2:22"><DataBindContext sourcePathIds="1:1-1:17" propertyKey="13" direction="true"/></Node>
+        <!-- Hidden sums: a formula in, the result read back out. A node holds a negative number; a layout box can't. -->
+        <Node x="-90" name="Turn" id="2:23">
+            <DataBindContext sourcePathIds="1:1-1:15" propertyKey="13" converterId="5:1"/>
+            <DataBindContext sourcePathIds="1:1-1:18" propertyKey="13" direction="true"/>
+        </Node>
+        <Node x="0" y="-1" name="Cos Sin" id="2:24">
+            <DataBindContext sourcePathIds="1:1-1:18" propertyKey="13" converterId="5:2"/>
+            <DataBindContext sourcePathIds="1:1-1:19" propertyKey="13" direction="true"/>
+            <DataBindContext sourcePathIds="1:1-1:18" propertyKey="14" converterId="5:3"/>
+            <DataBindContext sourcePathIds="1:1-1:20" propertyKey="14" direction="true"/>
+        </Node>
+        <!-- The panel turns about this point. -->
+        <Node x="960" y="540" name="Flipper" id="2:1">
+            <Node x="0" y="0" name="Front" id="2:30">
+                <DataBindContext sourcePathIds="1:1-1:19" propertyKey="17" converterId="5:10"/>
+                <Text x="0" y="0" originX="0.5" originY="0.5" width="800" height="60" sizingValue="fixed" alignValue="center" verticalAlignValue="middle" wrapValue="noWrap" overflowValue="fitFontSize" name="Front Text" id="2:31">
+                    <TextStylePaint fontSize="44" fontAssetId="1:90" id="2:32">
+                        <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                        <TextStyleAxis tag="2003265652" axisValue="700"/>
+                    </TextStylePaint>
+                    <TextValueRun styleId="2:32" text="FRONT"><DataBindContext sourcePathIds="1:1-1:13" propertyKey="268"/></TextValueRun>
+                </Text>
+            </Node>
+            <Node x="0" y="0" name="Back" id="2:40">
+                <DataBindContext sourcePathIds="1:1-1:19" propertyKey="17" converterId="5:11"/>
+                <Text x="0" y="0" originX="0.5" originY="0.5" width="800" height="60" sizingValue="fixed" alignValue="center" verticalAlignValue="middle" wrapValue="noWrap" overflowValue="fitFontSize" name="Back Text" id="2:41">
+                    <TextStylePaint fontSize="44" fontAssetId="1:90" id="2:42">
+                        <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                        <TextStyleAxis tag="2003265652" axisValue="700"/>
+                    </TextStylePaint>
+                    <TextValueRun styleId="2:42" text="BACK"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="268"/></TextValueRun>
+                </Text>
+            </Node>
+            <Shape x="0" y="0" name="Panel" id="2:10">
+                <PointsPath isClosed="true">
+                    <StraightVertex x="-440" y="-40"><DataBindContext sourcePathIds="1:1-1:19" propertyKey="24" converterId="5:5"/><DataBindContext sourcePathIds="1:1-1:19" propertyKey="25" converterId="5:6"/></StraightVertex>
+                    <StraightVertex x="460" y="-40"><DataBindContext sourcePathIds="1:1-1:19" propertyKey="24" converterId="5:4"/><DataBindContext sourcePathIds="1:1-1:19" propertyKey="25" converterId="5:6"/></StraightVertex>
+                    <StraightVertex x="440" y="40"><DataBindContext sourcePathIds="1:1-1:19" propertyKey="24" converterId="5:7"/><DataBindContext sourcePathIds="1:1-1:19" propertyKey="25" converterId="5:9"/></StraightVertex>
+                    <StraightVertex x="-460" y="40"><DataBindContext sourcePathIds="1:1-1:19" propertyKey="24" converterId="5:8"/><DataBindContext sourcePathIds="1:1-1:19" propertyKey="25" converterId="5:9"/></StraightVertex>
+                </PointsPath>
+                <Fill name="Front Colour"><SolidColor colorValue="FF5A5A5A"/></Fill>
+                <!-- Gradients, because a gradient's opacity can be bound and a plain colour's can't. -->
+                <Fill name="Back Colour">
+                    <LinearGradient startX="0" startY="-40" endX="0" endY="40" opacity="0">
+                        <DataBindContext sourcePathIds="1:1-1:19" propertyKey="46" converterId="5:12"/>
+                        <GradientStop colorValue="FF8A8A8A" position="0"/><GradientStop colorValue="FF8A8A8A" position="1"/>
+                    </LinearGradient>
+                </Fill>
+                <Fill name="Shade">
+                    <LinearGradient startX="0" startY="-40" endX="0" endY="40" opacity="0">
+                        <DataBindContext sourcePathIds="1:1-1:20" propertyKey="46" converterId="5:13"/>
+                        <GradientStop colorValue="FF000000" position="0"/><GradientStop colorValue="FF000000" position="1"/>
+                    </LinearGradient>
+                </Fill>
+            </Shape>
+        </Node>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Main">
+                <EntryState><StateTransition stateToId="1:111"/></EntryState>
+                <AnyState y="300"/><ExitState x="700" y="300"/>
+                <AnimationState animationId="1:120" speed="0" x="200" y="0" id="1:111">   <!-- Hidden -->
+                    <StateTransition stateToId="1:112">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState animationId="1:120" x="450" y="-100" id="1:112">   <!-- In -->
+                    <StateTransition stateToId="1:113">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState animationId="1:121" x="450" y="150" id="1:113">   <!-- Out -->
+                    <StateTransition stateToId="1:112">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:111" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+            <StateMachineLayer name="Flip">
+                <EntryState y="500"><StateTransition stateToId="1:114"/></EntryState>
+                <AnyState y="800"/><ExitState x="700" y="800"/>
+                <AnimationState animationId="1:122" speed="0" x="200" y="500" id="1:114">   <!-- Front -->
+                    <StateTransition stateToId="1:115">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber><DataBindContext sourcePathIds="1:1-1:11" propertyKey="636"/></BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="1"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState animationId="1:122" x="450" y="500" id="1:115">   <!-- Flip over -->
+                    <StateTransition stateToId="1:116">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState animationId="1:123" x="450" y="700" id="1:116">   <!-- Stopped where it was, for the Out -->
+                    <StateTransition stateToId="1:114">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="20" name="In" id="1:120">
+            <KeyedObject objectId="2:20">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="-90" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0.35" x2="0.45" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="20" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:22">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:1">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="1" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="10" name="Out" id="1:121">
+            <KeyedObject objectId="2:22">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.5" y1="0" x2="0.75" y2="0.5"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="10" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="26" name="Flip Over" id="1:122">
+            <KeyedObject objectId="2:21">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.65" y1="0" x2="0.35" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="180" frame="26" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <!-- Keys nothing, so _flip keeps its value. -->
+        <LinearAnimation duration="1" name="Hold" id="1:123"/>
+    </Artboard>
+</Rive>
