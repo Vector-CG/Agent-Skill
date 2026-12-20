@@ -89,16 +89,18 @@ If the graphic sits in a scaled wrapper, work in the wrapper's units, and measur
 A panel with slanted ends (a parallelogram) that still hugs its text. This is a shape technique; the look is yours.
 
 - **Ends:** fixed-size `LayoutComponent` cells (say 16 × 64) holding `PointsPath` shapes **without** a participant. A `PointsPath` keeps its drawn size. Given a `fill` participant it stretches, and the slant changes with the text.
-- **Body:** a hugging `LayoutComponent` between the ends with `marginLeft="-1" marginRight="-1"`, so it overlaps each cell by 1 px and no seam shows.
+- **Body:** a hugging `LayoutComponent` between the ends, with no margins.
+- **No seam:** draw each end's shape 1 px into the body: for a 16 × 64 cell, left end (16,0) (17,0) (17,64) (0,64), right end (-1,0) (16,0) (0,64) (-1,64). Don't pull the body out over the ends with negative margins: its square corners then poke past the slant and leave a 1 px notch at the top left and bottom right.
 - **Touching panels share vertices exactly:** one panel's top-right x is the next one's top-left x. Any gap shows the background as a strip.
-- **Outline:** open-path strokes in the end cells (the slant plus its bit of top or bottom edge). In the body, two absolute 2 px `LayoutComponent` lines pinned with `positionLeft="0"` and `positionRight="0"`, at `positionTop="-1"` and `positionBottom="-1"`.
+- **Outline:** open-path strokes in the end cells (the slant plus its bit of top or bottom edge). In the body, two absolute 2 px `LayoutComponent` lines pinned with `positionLeft="-1"` and `positionRight="-1"` (1 px over each end, so the corners join), at `positionTop="-1"` and `positionBottom="-1"`.
 
 ```xml
 <LayoutComponent width="16" height="64" styleId="…" name="Left End" id="…">
     <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="…" id="…"/>
     <Shape name="Left End Fill">
         <PointsPath isClosed="true">
-            <StraightVertex x="16" y="0"/><StraightVertex x="16" y="64"/><StraightVertex x="0" y="64"/>
+            <!-- 1 px past the cell, into the body: no seam -->
+            <StraightVertex x="16" y="0"/><StraightVertex x="17" y="0"/><StraightVertex x="17" y="64"/><StraightVertex x="0" y="64"/>
         </PointsPath>
         <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
     </Shape>
@@ -106,13 +108,13 @@ A panel with slanted ends (a parallelogram) that still hugs its text. This is a 
 <LayoutComponent height="64" styleId="…" name="Body" id="…">
     <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft"
                           layoutWidthScaleType="hug" layoutHeightScaleType="fixed"
-                          marginLeft="-1" marginRight="-1" paddingLeft="8" paddingRight="10" name="…" id="…"/>
+                          paddingLeft="8" paddingRight="10" name="…" id="…"/>
     <Fill><SolidColor colorValue="FF3A3A3A"/></Fill>
-    <!-- outline line: absolute, spans the body -->
+    <!-- outline line: absolute, spans the body and 1 px of each end -->
     <LayoutComponent height="2" styleId="…" name="Top Line" id="…">
         <LayoutComponentStyle positionTypeValue="absolute"
-                              positionLeft="0" positionLeftUnitsValue="points"
-                              positionRight="0" positionRightUnitsValue="points"
+                              positionLeft="-1" positionLeftUnitsValue="points"
+                              positionRight="-1" positionRightUnitsValue="points"
                               positionTop="-1" positionTopUnitsValue="points"
                               widthUnitsValue="auto" layoutHeightScaleType="fixed" name="…" id="…"/>
         <Fill><SolidColor colorValue="FF808080"/></Fill>
