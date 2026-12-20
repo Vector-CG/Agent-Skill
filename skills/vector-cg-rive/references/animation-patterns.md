@@ -14,7 +14,9 @@ Related: matching a reference video and frame-by-frame review are in [design-mat
 - [A blinking dot](#a-blinking-dot)
 - [Wipes and reveals with clips](#wipes-and-reveals-with-clips)
 - [An In and Out that follow the text's length](#an-in-and-out-that-follow-the-texts-length)
+- [Several copies of one part, staggered](#several-copies-of-one-part-staggered)
 - [Swipe from one list item to the next](#swipe-from-one-list-item-to-the-next)
+- [A full-screen graphic that stays up from load](#a-full-screen-graphic-that-stays-up-from-load)
 - [Designing the Out](#designing-the-out)
 - [Judging a move](#judging-a-move)
 
@@ -159,6 +161,16 @@ A keyed wipe has one fixed distance, so on a bar that grows with its text it sto
 
 Check frames of the In and the Out with the shortest and the longest label, an Out part-way through the In, and the cued frame on the engine.
 
+## Several copies of one part, staggered
+
+Name tags on a multi-box, rows, cards: one component placed several times, each coming on a little after the one before.
+
+- **One number per copy.** Give each copy's view model instance a fixed hidden index (`_i` = 0, 1, 2…). All copies share one In timeline that keys a clock in frames, and the formulas use `t = clock - gap * _i`, clamped at 0. One timeline and one number set the whole rhythm. Make the timeline as long as the longest In plus the last copy's delay.
+- **Gap:** about 25% into the previous one's In is a good start (8 frames for an In of about 30); 4 frames looked almost simultaneous. Keep it the same for every copy even when their lengths differ: the rhythm stays even.
+- **Out:** all together.
+- **Let each copy decide when it's up.** Give it its own In/Out state machine, driven by a hidden `_show` number: its slot is used × the names are on × on air (× the step, if it waits for one). Switching names off, or a layout that adds a slot, then plays the right move for only the copies it affects. Write `_show` from a hidden layout box in the parent ([registers](data-recipes.md)).
+- **A slot that goes hides its copy at once:** bind the placement's opacity to the slot flag alone, not to `_show`, or the Out never shows.
+
 ## Swipe from one list item to the next
 
 On each step, a slash (or any edge) sweeps across and uncovers the next item, so the bar never leaves the screen. Example: [`swipe_items`](../examples/swipe_items/main.rml).
@@ -181,6 +193,15 @@ The usual Out is the In at `speed="-1"`. For a complex graphic, a reversed In is
 - **Hide in the Out what showed only in the In:** a flag that slid through during the In shouldn't reappear on the way out. Hold it hidden.
 
 When reversing keys, mirror each ease. A cubic `(x1,y1,x2,y2)` played backwards becomes `(1-x2, 1-y2, 1-x1, 1-y1)`, and a `hold` stays a `hold`. For a 1-frame jump use a `hold` key: a linear key 1 frame apart works, but the CLI warns `interpolated-step`.
+
+## A full-screen graphic that stays up from load
+
+**Only when the user asks for it.** Every other graphic is blank until it's on air. For a multi-box or another full-screen background, the user may want the picture up as soon as it's loaded, with CONTINUE bringing only the names on and off.
+
+- **Build:** the `Main` layer has one state that shows the wrapper from its second frame (frame 0 at opacity 0, so nobody sees the layout formulas settle). `onAir` drives only the parts that come and go. A script that sleeps off air needs its `onAir` input keyed to true by that state, not bound to `onAir`.
+- **Tell the user what changes for the operator:** loading puts it on screen; Out doesn't clear it, only an unload or another load on that layer does; the engine lists it as "cued" while it's showing.
+- **Send the layout with the load** (`"fields": {"layout": "Two 1:1"}` in the LOAD body), or viewers see the default first.
+- **The "blank when cued" and "blank after Out" checks fail by design.** Say so in the report and in the package's style sheet; don't change the scripts, and still read every other result.
 
 ## Judging a move
 

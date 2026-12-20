@@ -50,7 +50,7 @@ python <skill-dir>/scripts/graphic_test.py <project dir> --engine   # engine -> 
 
 | State | How it's reached | Pass when |
 |---|---|---|
-| Cued | LOAD, 30 frames | The frame is blank |
+| Cued | LOAD, 30 frames | The frame is blank ([one exception](animation-patterns.md#a-full-screen-graphic-that-stays-up-from-load)) |
 | In midway | `onAir=true`, half the `In` animation | Shown for review (INFO) |
 | Step *n* settled | every step up to `stepCount`, settled | Something is on screen |
 | Step *n* mid-change | 10 frames after `step=n` | Shown for review (INFO) |
