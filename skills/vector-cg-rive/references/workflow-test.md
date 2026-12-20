@@ -2,6 +2,25 @@
 
 Test of the RML + Rive CLI workflow against the VECTOR CG contract (v1.8), 11 Dec 2026. Rive CLI 1.14.1 on Windows 11; engine `VectorCG.exe` (debug build, 1080p59.94).
 
+## Contents
+
+- [The test graphic: templates/lower_third](#the-test-graphic-templateslower_third)
+- [Results in the CLI runtime (headless captures)](#results-in-the-cli-runtime-headless-captures)
+- [Results in the engine](#results-in-the-engine)
+- [Also found](#also-found)
+- [Second test: combat-sports score bug from a design image (tests/scorebug)](#second-test-combat-sports-score-bug-from-a-design-image-testsscorebug)
+- [Third test: round trip through the Rive editor (tests/scorebug_roundtrip)](#third-test-round-trip-through-the-rive-editor-testsscorebug_roundtrip)
+- [Fourth test: swapping in the package's logo and fonts (tests/scorebug)](#fourth-test-swapping-in-the-packages-logo-and-fonts-testsscorebug)
+- [Fifth test: the graphics test plan and contact sheet](#fifth-test-the-graphics-test-plan-and-contact-sheet)
+- [Sixth test: engine mode, all text together, accent rule](#sixth-test-engine-mode-all-text-together-accent-rule)
+- [Seventh test: performance in the plan](#seventh-test-performance-in-the-plan)
+- [Eighth test: uploads instead of copies](#eighth-test-uploads-instead-of-copies)
+- [Ninth test: a memory-map-driven graphic](#ninth-test-a-memory-map-driven-graphic)
+- [Tenth test: image fields (flags on the score bug)](#tenth-test-image-fields-flags-on-the-score-bug)
+- [Eleventh test: the technique examples and the Sports Talk package (12/14)](#eleventh-test-the-technique-examples-and-the-sports-talk-package-1214)
+- [Twelfth test: design_compare.py and equal_row (12/15)](#twelfth-test-design_comparepy-and-equal_row-1215)
+- [Not yet tested](#not-yet-tested)
+
 ## The test graphic: `templates/lower_third`
 
 A two-step lower third that uses every scalar part of the contract:

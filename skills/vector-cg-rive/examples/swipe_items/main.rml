@@ -3,11 +3,16 @@
          resizes: the new one shows only behind the slash, the old one only ahead of it.
          - Both items are up during the swipe, in one place, and each runs its own state machine: In Place (the first one,
            or one rebuilt by an edit on air), Waiting, Swipe In, Swipe Away. The conditions compare its index with step.
+         - ONE thing moves in an item: the node Sweep, whose x is bound to the Sweep formula. It carries the slash and two
+           big unpainted shapes, Behind (everything up to it) and Ahead (everything past it). The bar, its end slash and the
+           text are clipped to both. At rest the two are keyed 5000 out of the way, so they clip nothing.
          - Items can't see each other, but both need both widths: the slash crosses the longer bar. So the list measures
            them. It is a hugging row; the current item is _w wide, the one going away is _w HIGH, the rest are 0 by 0. The
            list's computedWidth and computedHeight are read into _curW and _prevW. What an item draws ignores that size.
-         - Swipe In and Swipe Away key the same clocks (_wipe, _grow) the same way, so both items work out the same slash.
+         - Swipe In and Swipe Away key Clock Wipe the same way, so both items put the slash in the same place.
          - A shorter new bar: the slash goes on to the old end and narrows away. A longer one: the slash becomes its end.
+         - Only the swipe is shown: there is no In or Out, so the bar is up as soon as it is cued and stays after OUT.
+           A real graphic needs both (see slash_reveal).
          Try: step=0 for 60 frames, then step=1 (longer) or step=2 (shorter), and look at frames 6, 12, 18, 26, 28 and 40. -->
     <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
     <ViewModel defaultInstanceId="3:2" name="Point" id="3:1">
@@ -15,16 +20,12 @@
         <ViewModelPropertySymbolListIndex symbolTypeValue="itemIndex" name="index" id="3:11"/>
         <ViewModelPropertyNumber name="_w" id="3:12"/>
         <ViewModelPropertyNumber name="_wipe" id="3:13"/>
-        <ViewModelPropertyNumber name="_grow" id="3:14"/>
-        <ViewModelPropertyNumber name="_open" id="3:15"/>
         <ViewModelPropertyNumber name="_old" id="3:16"/>
         <ViewModelInstance exports="true" name="Default" id="3:2">
             <ViewModelInstanceString propertyValue="POINT" viewModelPropertyId="3:10"/>
             <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:11"/>
             <ViewModelInstanceNumber propertyValue="600" viewModelPropertyId="3:12"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:13"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:14"/>
-            <ViewModelInstanceNumber propertyValue="100" viewModelPropertyId="3:15"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:16"/>
         </ViewModelInstance>
         <ViewModelInstance exports="true" name="Point 1" id="3:3">
@@ -32,8 +33,6 @@
             <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:11"/>
             <ViewModelInstanceNumber propertyValue="600" viewModelPropertyId="3:12"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:13"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:14"/>
-            <ViewModelInstanceNumber propertyValue="100" viewModelPropertyId="3:15"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:16"/>
         </ViewModelInstance>
         <ViewModelInstance exports="true" name="Point 2" id="3:4">
@@ -41,8 +40,6 @@
             <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:11"/>
             <ViewModelInstanceNumber propertyValue="600" viewModelPropertyId="3:12"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:13"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:14"/>
-            <ViewModelInstanceNumber propertyValue="100" viewModelPropertyId="3:15"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:16"/>
         </ViewModelInstance>
         <ViewModelInstance exports="true" name="Point 3" id="3:5">
@@ -50,8 +47,6 @@
             <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:11"/>
             <ViewModelInstanceNumber propertyValue="600" viewModelPropertyId="3:12"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:13"/>
-            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:14"/>
-            <ViewModelInstanceNumber propertyValue="100" viewModelPropertyId="3:15"/>
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="3:16"/>
         </ViewModelInstance>
     </ViewModel>
@@ -92,81 +87,22 @@
         <FormulaTokenParenthesisClose/>
         <FormulaTokenParenthesisClose/>
     </DataConverterFormula>
-    <!-- Corners, from the row's left end. Slash 16 wide, gap 10, slant 16. _w = bar + gap + slash, slant included.
-         S    = (max(_curW, _prevW) - 32) * ease(_wipe)          the back of the sweeping slash; 32 = slant + slash
-                ease(p) = 1 - (1 - p^1.4)^2.2
-         Hi   = S - 10 + 26 * _open                              the new item draws only below this
-         Lo   = (S + 26 * _grow) * _old                          the old item draws only above this
-         Bar  = 0 to _w - 42, End slash = _w - 32 to _w - 16, each corner held between Lo and Hi.
-         Sweep slash = S + 16 * min(1, _open) to S + 16 * _grow.
-         _open: 0 while sweeping, to 1 as the slash narrows away, 100 = no limit. _old: 1 in the item going away. -->
-    <DataConverterFormula name="Bar Back" id="5:1">
-        <FormulaTokenFunction functionType="min"/>
+    <!-- Where the back of the sweeping slash is, from the row's left end:
+         (max(_curW, _prevW) - 32) * (1 - (1 - _wipe^1.4)^2.2). 32 = slant 16 + slash 16. 1.4 = soft start, 2.2 = long settle. -->
+    <DataConverterFormula name="Sweep" id="5:1">
         <FormulaTokenParenthesisOpen/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="10"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="26"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:15" propertyKey="777"/></FormulaTokenValue>
-        <FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/>
-        <FormulaTokenParenthesisOpen/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="26"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:16" propertyKey="777"/></FormulaTokenValue>
-        <FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenInput/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
     </DataConverterFormula>
-    <DataConverterFormula name="Bar Front" id="5:2">
-        <FormulaTokenFunction functionType="min"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="10"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="26"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:15" propertyKey="777"/></FormulaTokenValue>
-        <FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:12" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="42"/><FormulaTokenArgumentSeparator/>
-        <FormulaTokenParenthesisOpen/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="26"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:16" propertyKey="777"/></FormulaTokenValue>
-        <FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+    <!-- The end slash: one slash and slant in from the row's right end. The gap is 10. -->
+    <DataConverterFormula name="End Slash X" id="5:2">
+        <FormulaTokenInput/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/>
     </DataConverterFormula>
-    <DataConverterFormula name="End Back" id="5:3">
-        <FormulaTokenFunction functionType="min"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="10"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="26"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:15" propertyKey="777"/></FormulaTokenValue>
-        <FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:12" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenArgumentSeparator/>
-        <FormulaTokenParenthesisOpen/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="26"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:16" propertyKey="777"/></FormulaTokenValue>
-        <FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+    <DataConverterFormula name="Bar End Top" id="5:3">
+        <FormulaTokenInput/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="26"/>
     </DataConverterFormula>
-    <DataConverterFormula name="End Front" id="5:4">
-        <FormulaTokenFunction functionType="min"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="10"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="26"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:15" propertyKey="777"/></FormulaTokenValue>
-        <FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:12" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="16"/><FormulaTokenArgumentSeparator/>
-        <FormulaTokenParenthesisOpen/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="26"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:16" propertyKey="777"/></FormulaTokenValue>
-        <FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+    <DataConverterFormula name="Bar End Bottom" id="5:4">
+        <FormulaTokenInput/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="42"/>
     </DataConverterFormula>
-    <DataConverterFormula name="Sweep Back" id="5:5">
-        <FormulaTokenValue operationValue="16"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="add"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-    </DataConverterFormula>
-    <DataConverterFormula name="Sweep Front" id="5:6">
-        <FormulaTokenValue operationValue="16"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenFunction functionType="max"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="add"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenFunction functionType="max"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="3:1-3:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-    </DataConverterFormula>
-    <DataConverterFormula name="Slant" id="5:7">
-        <FormulaTokenInput/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="16"/>
-    </DataConverterFormula>
-    <DataConverterGroup name="Bar Back Top" id="5:11"><DataConverterGroupItem converterId="5:1"/><DataConverterGroupItem converterId="5:7"/></DataConverterGroup>
-    <DataConverterGroup name="Bar Front Top" id="5:12"><DataConverterGroupItem converterId="5:2"/><DataConverterGroupItem converterId="5:7"/></DataConverterGroup>
-    <DataConverterGroup name="End Back Top" id="5:13"><DataConverterGroupItem converterId="5:3"/><DataConverterGroupItem converterId="5:7"/></DataConverterGroup>
-    <DataConverterGroup name="End Front Top" id="5:14"><DataConverterGroupItem converterId="5:4"/><DataConverterGroupItem converterId="5:7"/></DataConverterGroup>
-    <DataConverterGroup name="Sweep Back Top" id="5:15"><DataConverterGroupItem converterId="5:5"/><DataConverterGroupItem converterId="5:7"/></DataConverterGroup>
-    <DataConverterGroup name="Sweep Front Top" id="5:16"><DataConverterGroupItem converterId="5:6"/><DataConverterGroupItem converterId="5:7"/></DataConverterGroup>
     <!-- Sizes for the list to measure: the current item is _w wide, the old one _w high; the rest are 0. -->
     <DataConverterFormula name="Item Width" id="5:8">
         <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="pow"/><FormulaTokenInput/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:11" propertyKey="777"/></FormulaTokenValue><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
@@ -214,11 +150,9 @@
         <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Point Style" id="4:2"/>
         <DataBindContext sourcePathIds="3:1-3:11" propertyKey="7" converterId="5:8"/>
         <DataBindContext sourcePathIds="3:1-3:11" propertyKey="8" converterId="5:9"/>
-        <!-- Clocks: only their x is used. -->
+        <!-- Clock Wipe: only its x is used. Is Old: 1 while this item is swiped away. -->
         <Node x="0" name="Clock Wipe" id="4:31"><DataBindContext sourcePathIds="3:1-3:13" propertyKey="13" direction="true"/></Node>
-        <Node x="0" name="Clock Grow" id="4:32"><DataBindContext sourcePathIds="3:1-3:14" propertyKey="13" direction="true"/></Node>
-        <Node x="100" name="Clock Open" id="4:33"><DataBindContext sourcePathIds="3:1-3:15" propertyKey="13" direction="true"/></Node>
-        <Node x="0" name="Clock Old" id="4:34"><DataBindContext sourcePathIds="3:1-3:16" propertyKey="13" direction="true"/></Node>
+        <Node x="0" name="Is Old" id="4:34"><DataBindContext sourcePathIds="3:1-3:16" propertyKey="13" direction="true"/></Node>
         <!-- Row: absolute, so the item's own size doesn't matter. Padding: 28 left; 14 + slant + gap + slash right. -->
         <LayoutComponent height="64" styleId="4:21" name="Row" id="4:20">
             <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" layoutWidthScaleType="hug" layoutHeightScaleType="fixed"
@@ -229,7 +163,8 @@
             <DataBindContext sourcePathIds="3:1-3:12" propertyKey="810" direction="true"/>
             <LayoutComponent height="64" styleId="4:23" name="Text Box" id="4:22">
                 <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" layoutWidthScaleType="hug" layoutHeightScaleType="fixed" name="Text Box Style" id="4:23"/>
-                <ClippingShape sourceId="4:24" name="Bar Clip"/>
+                <ClippingShape sourceId="4:41" name="Behind Clip"/>
+                <ClippingShape sourceId="4:42" name="Ahead Clip"/>
                 <Text wrapValue="noWrap" overflowValue="fitFontSize" name="Text" id="4:5">
                     <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" hugUnbounded="true" maxWidth="1640" maxWidthUnitsValue="points"/>
                     <TextStylePaint fontSize="40" fontAssetId="1:90" id="4:6">
@@ -241,33 +176,48 @@
                     </TextValueRun>
                 </Text>
             </LayoutComponent>
-            <Shape x="0" y="0" name="Sweeping Slash" id="4:25">
-                <PointsPath isClosed="true">
-                    <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:15"/></StraightVertex>
-                    <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:16"/></StraightVertex>
-                    <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:6"/></StraightVertex>
-                    <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:5"/></StraightVertex>
-                </PointsPath>
-                <Fill><SolidColor colorValue="FFB0B0B0"/></Fill>
-            </Shape>
-            <Shape x="0" y="0" name="End Slash" id="4:26">
-                <PointsPath isClosed="true">
-                    <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:13"/></StraightVertex>
-                    <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:14"/></StraightVertex>
-                    <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:4"/></StraightVertex>
-                    <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:3"/></StraightVertex>
-                </PointsPath>
-                <Fill><SolidColor colorValue="FFB0B0B0"/></Fill>
-            </Shape>
-            <Shape x="0" y="0" name="Bar" id="4:24">
-                <PointsPath isClosed="true">
-                    <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:11"/></StraightVertex>
-                    <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:12"/></StraightVertex>
-                    <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:2"/></StraightVertex>
-                    <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="24" converterId="5:1"/></StraightVertex>
-                </PointsPath>
-                <Fill><SolidColor colorValue="FF5A5A5A"/></Fill>
-            </Shape>
+            <Node x="0" y="0" name="Sweep" id="4:40">
+                <DataBindContext sourcePathIds="3:1-3:13" propertyKey="13" converterId="5:1"/>
+                <!-- No width at rest: the corners are keyed (4:43 and 4:44 = front, 4:45 and 4:46 = back). -->
+                <Shape x="0" y="0" name="Sweeping Slash" id="4:25">
+                    <PointsPath isClosed="true">
+                        <StraightVertex x="16" y="0" id="4:45"/><StraightVertex x="16" y="0" id="4:43"/><StraightVertex x="0" y="64" id="4:44"/><StraightVertex x="0" y="64" id="4:46"/>
+                    </PointsPath>
+                    <Fill><SolidColor colorValue="FFB0B0B0"/></Fill>
+                </Shape>
+                <Shape x="5000" y="0" name="Behind" id="4:41">
+                    <PointsPath isClosed="true">
+                        <StraightVertex x="-9984" y="0"/><StraightVertex x="16" y="0"/><StraightVertex x="0" y="64"/><StraightVertex x="-10000" y="64"/>
+                    </PointsPath>
+                </Shape>
+                <Shape x="-5000" y="0" name="Ahead" id="4:42">
+                    <PointsPath isClosed="true">
+                        <StraightVertex x="16" y="0"/><StraightVertex x="10016" y="0"/><StraightVertex x="10000" y="64"/><StraightVertex x="0" y="64"/>
+                    </PointsPath>
+                </Shape>
+            </Node>
+            <Node x="0" y="0" name="Bar Group" id="4:27">
+                <ClippingShape sourceId="4:41" name="Behind Clip"/>
+                <ClippingShape sourceId="4:42" name="Ahead Clip"/>
+                <Node x="568" y="0" name="Right End" id="4:28">
+                    <DataBindContext sourcePathIds="3:1-3:12" propertyKey="13" converterId="5:2"/>
+                    <Shape x="0" y="0" name="End Slash" id="4:26">
+                        <PointsPath isClosed="true">
+                            <StraightVertex x="16" y="0"/><StraightVertex x="32" y="0"/><StraightVertex x="16" y="64"/><StraightVertex x="0" y="64"/>
+                        </PointsPath>
+                        <Fill><SolidColor colorValue="FFB0B0B0"/></Fill>
+                    </Shape>
+                </Node>
+                <Shape x="0" y="0" name="Bar" id="4:24">
+                    <PointsPath isClosed="true">
+                        <StraightVertex x="16" y="0"/>
+                        <StraightVertex x="574" y="0"><DataBindContext sourcePathIds="3:1-3:12" propertyKey="24" converterId="5:3"/></StraightVertex>
+                        <StraightVertex x="558" y="64"><DataBindContext sourcePathIds="3:1-3:12" propertyKey="24" converterId="5:4"/></StraightVertex>
+                        <StraightVertex x="0" y="64"/>
+                    </PointsPath>
+                    <Fill><SolidColor colorValue="FF5A5A5A"/></Fill>
+                </Shape>
+            </Node>
         </LayoutComponent>
         <StateMachine name="Point" id="4:50">
             <StateMachineLayer name="Swipe">
@@ -334,6 +284,7 @@
                 </AnimationState>
             </StateMachineLayer>
         </StateMachine>
+        <!-- A property a timeline doesn't key keeps its value, so each one keys only what it changes. -->
         <LinearAnimation duration="1" name="Hidden" id="4:60">
             <KeyedObject objectId="4:20">
                 <KeyedProperty property="opacity">
@@ -343,16 +294,6 @@
             <KeyedObject objectId="4:31">
                 <KeyedProperty property="x">
                     <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="4:32">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="4:33">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="100" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="4:34">
@@ -367,28 +308,8 @@
                     <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="4:31">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="4:32">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="4:33">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="100" frame="0" interpolationType="hold"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="4:34">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
-                </KeyedProperty>
-            </KeyedObject>
         </LinearAnimation>
-        <!-- Grow 6, sweep 20, narrow 4. Wipe and Grow are the same in both: keep them equal. -->
+        <!-- The slash grows over 6 frames, sweeps for 20, narrows over 4. Behind ends one gap behind it. -->
         <LinearAnimation duration="31" name="Swipe In" id="4:62">
             <KeyedObject objectId="4:20">
                 <KeyedProperty property="opacity">
@@ -403,26 +324,47 @@
                     <KeyFrameDouble value="1" frame="26" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="4:32">
+            <KeyedObject objectId="4:41">
                 <KeyedProperty property="x">
-                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="1" frame="6" interpolationType="hold"/>
+                    <KeyFrameDouble value="-10" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="-10" frame="26" interpolationType="linear"/>
+                    <KeyFrameDouble value="16" frame="30" interpolationType="hold"/>
+                    <KeyFrameDouble value="5000" frame="31" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="4:33">
+            <KeyedObject objectId="4:42">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="-5000" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:43">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="16" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="32" frame="6" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:44">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="16" frame="6" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:45">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="16" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="16" frame="26" interpolationType="linear"/>
+                    <KeyFrameDouble value="32" frame="30" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:46">
                 <KeyedProperty property="x">
                     <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
                     <KeyFrameDouble value="0" frame="26" interpolationType="linear"/>
-                    <KeyFrameDouble value="1" frame="30" interpolationType="hold"/>
-                    <KeyFrameDouble value="100" frame="31" interpolationType="hold"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="4:34">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="16" frame="30" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
+        <!-- Clock Wipe as in Swipe In: keep them equal. Ahead starts one gap ahead of the slash (16 + 10). -->
         <LinearAnimation duration="32" name="Swipe Away" id="4:63">
             <KeyedObject objectId="4:20">
                 <KeyedProperty property="opacity">
@@ -437,21 +379,21 @@
                     <KeyFrameDouble value="1" frame="26" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="4:32">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/></KeyFrameDouble>
-                    <KeyFrameDouble value="1" frame="6" interpolationType="hold"/>
-                </KeyedProperty>
-            </KeyedObject>
-            <KeyedObject objectId="4:33">
-                <KeyedProperty property="x">
-                    <KeyFrameDouble value="100" frame="0" interpolationType="hold"/>
-                </KeyedProperty>
-            </KeyedObject>
             <KeyedObject objectId="4:34">
                 <KeyedProperty property="x">
                     <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                     <KeyFrameDouble value="0" frame="32" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:41">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="5000" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="4:42">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.22" y1="1" x2="0.36" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="26" frame="6" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>

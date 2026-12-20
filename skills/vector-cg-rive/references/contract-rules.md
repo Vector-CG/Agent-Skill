@@ -2,6 +2,15 @@
 
 Rules learned the hard way: each one builds clean in the CLI but breaks the contract, the render, or the engine. Read this before writing your first graphic, and check it when something renders wrong. The constructs themselves are in [rml-contract-recipes.md](rml-contract-recipes.md).
 
+## Contents
+
+- [Contract names and data](#contract-names-and-data)
+- [Drawing and clipping](#drawing-and-clipping)
+- [Animation and state machines](#animation-and-state-machines)
+- [Text and fonts](#text-and-fonts)
+- [Setting data in the CLI](#setting-data-in-the-cli)
+- [Luau scripts](#luau-scripts)
+
 ## Contract names and data
 
 - **Names are the contract:** artboard `Main` (1920×1080, no background `Fill`, so transparent), its `defaultStateMachineId` pointing at a state machine **named `Main`**, `viewModelId` on `Main`, a `ViewModelInstance` **named `Default`** (`exports="true"`) set as `defaultInstanceId`, `onAir` boolean `false`, `step` number `0`, optional `stepCount`. `main: Main` in `rive.yaml` makes `Main` the default artboard. Without that, a file with several artboards may export without `Main`.

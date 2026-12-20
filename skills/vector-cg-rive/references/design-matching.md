@@ -2,6 +2,18 @@
 
 Read this when building a graphic to match an existing look (a design image, or a recording of another system such as Viz Engine), or when the user wants to review an animation frame by frame.
 
+## Contents
+
+- [From a design image](#from-a-design-image)
+  - [1. List what's in the picture, and agree the list](#1-list-whats-in-the-picture-and-agree-the-list)
+  - [2. Measure it, in output pixels](#2-measure-it-in-output-pixels)
+  - [3. Rows and columns: space them equally](#3-rows-and-columns-space-them-equally)
+  - [4. Build shared parts once](#4-build-shared-parts-once)
+  - [5. Compare the render with the design](#5-compare-the-render-with-the-design)
+  - [Fullscreen and AR designs](#fullscreen-and-ar-designs)
+- [Matching a reference video](#matching-a-reference-video)
+- [Reviewing an animation frame by frame](#reviewing-an-animation-frame-by-frame)
+
 ## From a design image
 
 A design image is a picture of the result, not a set of measurements. Two things go wrong when you build straight from looking at it: parts are misread, and every part is placed by eye, so nothing lines up. Work in this order instead: **list, agree, measure, build shared parts, compare**.

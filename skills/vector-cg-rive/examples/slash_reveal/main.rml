@@ -2,14 +2,16 @@
     <!-- SLASH REVEAL: a small slash grows, holds, then runs right and brings a bar in behind it. The Out runs it
          back. The time follows the text's length, and the Out starts from wherever the In had got to.
          - Two CLOCKS: empty nodes whose x is keyed by the In and the Out, and read into hidden numbers (_in, _out)
-           with direction="true". The timelines hold only the clocks; formulas turn them into positions.
+           with direction="true". The timelines hold only the clocks; formulas turn them into movement.
          - _w: the panel's laid-out width (computedWidth 810), read the same way. It covers the bar, the gap and the slash.
-         - The corners of the shapes (vertex x, key 24) are bound to the formulas, so the slant never changes.
-         - The bar is a SHAPE, not the layout box's own fill: a ClippingShape doesn't clip that fill.
-         - The text stays still, clipped to a shape that ends where the bar ends.
+         - ONE thing moves: the node Runner, whose x is bound to the Run formula. It carries the slash and a big unpainted
+           shape, Behind, that ends one gap behind the slash. The bar (drawn far too long) and the text stand still,
+           clipped to Behind, so the bar always ends where the slash is.
+         - The bar is a SHAPE, not a layout box's own fill: a ClippingShape doesn't clip that fill.
          - The Out doesn't key Clock In, so _in keeps the value it had reached and the Out shrinks from there.
          Sizes: slash 16 wide, gap 10, slant 16 across in 64 of height.
-         Try: render with onAir=true at advance 4, 14, 20 and 40 (frames), then with a longer label. The In takes 26 to 36 frames, the Out 15 to 22. -->
+         Try: render with onAir=true at advance 4, 14, 20 and 40 (frames), then with a longer label.
+         The In takes 26 to 36 frames, the Out 15 to 22. -->
     <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
     <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
         <ViewModelPropertyBoolean name="onAir" id="1:10"/>
@@ -30,13 +32,10 @@
     <!-- _in:   0 to 1 the slash grows, then 1 more per 20 frames.   _out: 1 per 14 frames.
          share = min(1, 0.35 + 0.00085 * (_w - 42)): the part of the 20 (or 14) frames this length uses.
                  42 = slant 16 + gap 10 + slash 16. Raise 0.35 to slow the short ones down.
-         p     = min(1, max(0, _in - 1) / share), q = min(1, _out / share)
-         run   = (1 - (1 - p^1.4)^2.2) * (1 - q^2)      1.4 = soft start, 2.2 = long settle
-         n     = min(1, max(0, (_out - share) * 1.75))  the Out's last 8 frames (14 / 8)
-         Slash Back  = (_w - 32) * run                  32 = slant 16 + slash 16
-         Slash Front = 16 * min(1, _in) * (1 - n^2) + Slash Back
-         Bar Front   = max(0, Slash Back - 10) -->
-    <DataConverterFormula name="Slash Back" id="3:1">
+         Run   = (_w - 32) * (1 - (1 - p^1.4)^2.2) * (1 - q^2): where the back of the slash is; 32 = slant + slash.
+                 p = min(1, max(0, _in - 1) / share), q = min(1, _out / share). 1.4 = soft start, 2.2 = long settle.
+         Slash Width = 16 * min(1, _in) * (1 - n^2), n = min(1, max(0, (_out - share) * 1.75)): the Out's last 8 frames. -->
+    <DataConverterFormula name="Run" id="3:1">
         <FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
         <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/><FormulaTokenInput/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="1"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="divide"/>
         <FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="0.35"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="0.00085"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="42"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
@@ -45,38 +44,17 @@
         <FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="0.35"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="0.00085"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="42"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
         <FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
     </DataConverterFormula>
-    <DataConverterFormula name="Slash Front" id="3:2">
+    <DataConverterFormula name="Slash Width" id="3:2">
         <FormulaTokenValue operationValue="16"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenInput/><FormulaTokenParenthesisClose/>
         <FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/>
         <FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="0.35"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="0.00085"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="42"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
         <FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/><FormulaTokenValue operationValue="1.75"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="add"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/><FormulaTokenInput/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="1"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="divide"/>
-        <FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="0.35"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="0.00085"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="42"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="divide"/>
-        <FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="0.35"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="0.00085"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="42"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-    </DataConverterFormula>
-    <DataConverterFormula name="Bar Front" id="3:3">
-        <FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="32"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="multiply"/>
-        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/><FormulaTokenInput/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="1"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="divide"/>
-        <FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="0.35"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="0.00085"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="42"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="divide"/>
-        <FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="0.35"/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="0.00085"/><FormulaTokenOperation operationType="multiply"/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="42"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
-        <FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="10"/><FormulaTokenParenthesisClose/>
     </DataConverterFormula>
     <!-- Top corners sit 16 further right than bottom corners. -->
     <DataConverterFormula name="Slant" id="3:4">
         <FormulaTokenInput/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="16"/>
     </DataConverterFormula>
-    <DataConverterGroup name="Slash Back Top" id="3:11"><DataConverterGroupItem converterId="3:1"/><DataConverterGroupItem converterId="3:4"/></DataConverterGroup>
-    <DataConverterGroup name="Slash Front Top" id="3:12"><DataConverterGroupItem converterId="3:2"/><DataConverterGroupItem converterId="3:4"/></DataConverterGroup>
-    <DataConverterGroup name="Bar Front Top" id="3:13"><DataConverterGroupItem converterId="3:3"/><DataConverterGroupItem converterId="3:4"/></DataConverterGroup>
+    <DataConverterGroup name="Slash Width Top" id="3:12"><DataConverterGroupItem converterId="3:2"/><DataConverterGroupItem converterId="3:4"/></DataConverterGroup>
     <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
         <LayoutComponentStyle name="Main Style" id="1:101"/>
         <!-- Clocks: only their x is used. -->
@@ -92,15 +70,24 @@
                                   layoutWidthScaleType="hug" layoutHeightScaleType="fixed" paddingLeft="28" paddingRight="56"
                                   positionTypeValue="absolute" positionLeft="96" positionLeftUnitsValue="points" positionTop="120" positionTopUnitsValue="points" name="Panel Style" id="2:11"/>
             <DataBindContext sourcePathIds="1:1-1:13" propertyKey="810" direction="true"/>
-            <!-- The shapes have no LayoutParticipant, so they stay out of the layout and start at the panel's left end. -->
-            <Shape x="0" y="0" name="Reveal Area" id="2:12">
-                <PointsPath isClosed="true">
-                    <StraightVertex x="16" y="0"/>
-                    <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="24" converterId="3:13"/></StraightVertex>
-                    <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="24" converterId="3:3"/></StraightVertex>
-                    <StraightVertex x="0" y="64"/>
-                </PointsPath>
-            </Shape>
+            <!-- Nothing here has a LayoutParticipant, so it stays out of the layout and starts at the panel's left end. -->
+            <Node x="0" y="0" name="Runner" id="2:20">
+                <DataBindContext sourcePathIds="1:1-1:14" propertyKey="13" converterId="3:1"/>
+                <Shape x="0" y="0" name="Slash" id="2:17">
+                    <PointsPath isClosed="true">
+                        <StraightVertex x="16" y="0"/>
+                        <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="24" converterId="3:12"/></StraightVertex>
+                        <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="24" converterId="3:2"/></StraightVertex>
+                        <StraightVertex x="0" y="64"/>
+                    </PointsPath>
+                    <Fill><SolidColor colorValue="FFB0B0B0"/></Fill>
+                </Shape>
+                <Shape x="-10" y="0" name="Behind" id="2:12">
+                    <PointsPath isClosed="true">
+                        <StraightVertex x="-9984" y="0"/><StraightVertex x="16" y="0"/><StraightVertex x="0" y="64"/><StraightVertex x="-10000" y="64"/>
+                    </PointsPath>
+                </Shape>
+            </Node>
             <LayoutComponent height="64" styleId="2:14" name="Text Box" id="2:13">
                 <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" layoutWidthScaleType="hug" layoutHeightScaleType="fixed" name="Text Box Style" id="2:14"/>
                 <ClippingShape sourceId="2:12" name="Reveal Clip"/>
@@ -115,24 +102,15 @@
                     </TextValueRun>
                 </Text>
             </LayoutComponent>
-            <Shape x="0" y="0" name="Slash" id="2:17">
-                <PointsPath isClosed="true">
-                    <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="24" converterId="3:11"/></StraightVertex>
-                    <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="24" converterId="3:12"/></StraightVertex>
-                    <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="24" converterId="3:2"/></StraightVertex>
-                    <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="24" converterId="3:1"/></StraightVertex>
-                </PointsPath>
-                <Fill><SolidColor colorValue="FFB0B0B0"/></Fill>
-            </Shape>
-            <Shape x="0" y="0" name="Bar" id="2:18">
-                <PointsPath isClosed="true">
-                    <StraightVertex x="16" y="0"/>
-                    <StraightVertex x="16" y="0"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="24" converterId="3:13"/></StraightVertex>
-                    <StraightVertex x="0" y="64"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="24" converterId="3:3"/></StraightVertex>
-                    <StraightVertex x="0" y="64"/>
-                </PointsPath>
-                <Fill><SolidColor colorValue="FF5A5A5A"/></Fill>
-            </Shape>
+            <Node x="0" y="0" name="Bar Group" id="2:21">
+                <ClippingShape sourceId="2:12" name="Reveal Clip"/>
+                <Shape x="0" y="0" name="Bar" id="2:18">
+                    <PointsPath isClosed="true">
+                        <StraightVertex x="16" y="0"/><StraightVertex x="3016" y="0"/><StraightVertex x="3000" y="64"/><StraightVertex x="0" y="64"/>
+                    </PointsPath>
+                    <Fill><SolidColor colorValue="FF5A5A5A"/></Fill>
+                </Shape>
+            </Node>
         </LayoutComponent>
         <StateMachine name="Main" id="1:110">
             <StateMachineLayer name="Main">

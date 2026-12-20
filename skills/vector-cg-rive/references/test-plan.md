@@ -36,6 +36,14 @@ python <skill-dir>/scripts/graphic_test.py <project dir> --engine   # engine -> 
 
 `graphic_test.py` needs Pillow and fontTools (`python -m pip install pillow fonttools`). It exits 1 if anything failed.
 
+## Contents
+
+- [1. What is tested](#1-what-is-tested)
+- [2. Tuning the plan](#2-tuning-the-plan)
+- [3. The contact sheet](#3-the-contact-sheet)
+- [4. Engine stage](#4-engine-stage)
+- [5. Limits](#5-limits)
+
 ## 1. What is tested
 
 ### Transport states

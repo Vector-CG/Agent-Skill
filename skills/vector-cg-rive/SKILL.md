@@ -9,7 +9,12 @@ You write the graphic as RML (Rive's XML markup), compile it with the `rive` CLI
 
 The authoritative docs ship with the engine, in the `docs/` folder next to `VectorCG.exe`. Read the copy from the engine you test against: check the contract version in `RENDERER_CONTRACT.md`'s change log, since features such as memory map images, live NDI image sources and scripting depend on it. The docs are `RENDERER_CONTRACT.md` (what a file must contain), `RIVE_GRAPHICS_GUIDE.md` (how graphics are structured) and `CONTROL_API.md` (REST and MCP). Read the contract before your first graphic. For RML itself, use the CLI's reference rather than memory: `rive docs <topic>`, `rive schema <Type>`, `rive docs gotchas`.
 
-This file is the core. Read the specific documents below only when the task needs them.
+This file is the core. Read the specific documents below only when the task needs them, and only the part you need:
+
+- **Guides:** the longer ones open with a contents list. Read that, or search for the heading, then read that section. Several are 15–25 KB.
+- **Examples:** start with the header comment in `main.rml`, which explains the technique, and read on only if you need the markup. `head_to_head` is much bigger than the rest (38 KB).
+- **Scripts:** run them, don't read them. `graphic_test.py` alone is about 100 KB.
+- **Graphics you're changing:** find the part by its `name` or `id` and read around it, not the whole file.
 
 ## Which document to read
 
