@@ -121,6 +121,10 @@ Clip sources are unpainted shapes that must stay **shown**. Keep them together (
 
 **A clip doesn't hide a layout box's own background.** A `ClippingShape` clips the shapes and text inside a `LayoutComponent`, but a `Fill` on the `LayoutComponent` itself still draws in full. For a bar that has to wipe on, draw the bar as a `Shape` and leave the layout box without a fill.
 
+**Don't nest a clipped `Node` inside a clipped layout box.** With a `ClippingShape` on a `LayoutComponent` and another on a plain `Node` inside it, the CLI render (1.14.1) drew the rest of the box in the wrong place: the text moved by the node's offset and a slash disappeared. It compiles clean. Take the clips off the outer box and give each part (the text's box, the bar's node, the slash) the full set of clips side by side. Several clips on one object are fine.
+
+**A clip edge that rests exactly on the content's edge shows a hairline.** Start the clip a pixel or two outside the content.
+
 ## An In and Out that follow the text's length
 
 A keyed wipe has one fixed distance, so on a bar that grows with its text it stops short or runs on after the bar has ended. Key a **clock** instead, and work out the positions with formulas. Example: [`slash_reveal`](../examples/slash_reveal/main.rml), where a small slash grows, holds, then brings the bar in behind it.
