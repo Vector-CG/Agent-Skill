@@ -13,6 +13,7 @@ Each recipe has a minimal project in [`examples/`](../examples/). It shows that 
 - [Squeeze long text in width only](#squeeze-long-text-in-width-only)
 - [Hard cap at title safe](#hard-cap-at-title-safe)
 - [Slanted ends and outlines on a growing panel](#slanted-ends-and-outlines-on-a-growing-panel)
+- [Follow another element's edge](#follow-another-elements-edge)
 - [Switch corner or size with a pose](#switch-corner-or-size-with-a-pose)
 - [Fit a replaceable image](#fit-a-replaceable-image)
 - [See-through windows](#see-through-windows)
@@ -46,7 +47,7 @@ Shapes that aren't worth a layout (tick marks, pips) can sit at plain x values, 
 
 ## A panel that grows with its text
 
-The panel hugs its text, the text grows up to a cap, and past the cap the text shrinks. No binds. Example: [`hug_panel`](../examples/hug_panel/main.rml).
+The panel hugs its text, the text grows up to a cap, and past the cap the text shrinks. No binds. In Vizrt this is **Text BG**, which sizes an object to the bounds of a text. Example: [`hug_panel`](../examples/hug_panel/main.rml).
 
 - **Anchor:** a fixed `LayoutComponent` whose alignment picks the growth direction (centerLeft or centerRight).
 - **Panel:** width `hug`, height fixed, with padding around the text.
@@ -119,6 +120,19 @@ A panel with slanted ends (a parallelogram) that still hugs its text. This is a 
     <Text …/>
 </LayoutComponent>
 ```
+
+## Follow another element's edge
+
+One element stays at the end of another as that one grows or shrinks: a slash after a name bar, a details strip under the bar's right-hand end. In Vizrt this is **Autofollow**, which follows an object's bounding box. Rive has no single setting for it, so use one of these:
+
+- **Beside it: the same row.** Make both children of one `LayoutComponent` row. The follower comes after the panel that hugs its text, and the layout moves it. No binds. A negative `marginLeft` tucks a slanted piece in close.
+- **Above, below or elsewhere: read the size back.**
+  1. On the element to follow, write its laid-out width into a hidden number: `<DataBindContext sourcePathIds="1:1-1:28" propertyKey="810" direction="true"/>` (`computedHeight` is 811).
+  2. Put the follower in a fixed box that starts at the same left edge, and bind the box's width (7) to that number, through a formula if there are slanted ends or padding to add.
+  3. Give the box `layoutAlignmentType="centerRight"`. The follower then sits at its right-hand end and grows leftwards.
+- **A follower wider than its target** sticks out past the target's left edge. To make it run past the right-hand end instead, use `max(target width, follower width)` for the box, with the follower's width in a second hidden number, read in the formula through a bound token (see [the live cap](#squeeze-long-text-in-width-only)).
+- **Slanted ends:** line the follower's top corner up with the target's bottom corner. With the same slant, the two edges then make one line.
+- **`computedWidth` is the laid-out size,** not the drawn one: it doesn't include `scaleX`, or shapes that stick out of the box.
 
 ## Switch corner or size with a pose
 

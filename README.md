@@ -84,7 +84,7 @@ skills/vector-cg-rive/
     setup.md                     installing the Rive CLI, signing in, workspaces, finding Rive docs
     contract-rules.md            rules that build clean but break the contract, render or engine
     rml-contract-recipes.md      RML for each renderer-contract construct
-    layout-recipes.md            equal rows and columns, panels fitted to text, wrapping, squeezing, caps, slanted ends, fitted images, windows
+    layout-recipes.md            equal rows and columns, panels fitted to text, following an edge, wrapping, squeezing, caps, slanted ends, fitted images, windows
     data-recipes.md              converters, formulas, registers, components, lists
     packages.md                  several graphics together: consistent look, brand globals, screen plan, layers
     testing.md                   CLI rehearsal, test plan and engine check, step by step
