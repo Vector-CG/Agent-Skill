@@ -6,7 +6,7 @@ One small Rive CLI project per technique, each showing that technique on plain g
 rive examples/hug_panel --data=label="A MUCH LONGER LABEL THAT HITS THE CAP" --screenshot=build/long.png
 ```
 
-Every example builds clean and has been rendered in the CLI and loaded in the engine (contract 1.10), except `squeeze_text` and `sliding_bars`, whose techniques were played in the engine as part of full graphics. Each has the contract names (`Main`, `Default`, `onAir`, `step`) so it loads in the engine, but only `slash_reveal` has an In and Out: the others show at once. So `graphic_test.py` FAILs the others' transport checks (something shows when cued and after the Out), and the examples without a text cap fail its overrun checks on very long text. That's expected: they aren't finished graphics.
+Every example builds clean and has been rendered in the CLI and loaded in the engine (contract 1.10), except `squeeze_text` and `sliding_bars`, whose techniques were played in the engine as part of full graphics. Each has the contract names (`Main`, `Default`, `onAir`, `step`) so it loads in the engine, but only `slash_reveal` and `staggered_list` have an In and Out: the others show at once. So `graphic_test.py` FAILs the others' transport checks (something shows when cued and after the Out), and the examples without a text cap fail its overrun checks on very long text. That's expected: they aren't finished graphics.
 
 | Example | Technique | Recipe |
 |---|---|---|
@@ -23,6 +23,7 @@ Every example builds clean and has been rendered in the CLI and loaded in the en
 | [spawning_bars](spawning_bars/main.rml) | Background bars made by a script: each one that leaves the frame is replaced by a new random one. Needs an engine that runs scripts | [animation](../references/animation-patterns.md#spawning-pieces-with-a-script) |
 | [slash_reveal](slash_reveal/main.rml) | An In and Out that follow the text's length: a slash leads a growing bar on and off, eased in formulas | [animation](../references/animation-patterns.md#an-in-and-out-that-follow-the-texts-length) |
 | [swipe_items](swipe_items/main.rml) | On each step a slash sweeps across and uncovers the next list item, whatever the two lengths | [animation](../references/animation-patterns.md#swipe-from-one-list-item-to-the-next) |
+| [staggered_list](staggered_list/main.rml) | A list of any length comes on one row after the other, from one clock and each row's index; edits on air don't replay it | [animation](../references/animation-patterns.md#a-list-that-comes-on-one-row-after-the-other) |
 | [switch_corner](switch_corner/main.rml) | A pose keys `layoutAlignmentType` to move a growing panel to the other side | [layout](../references/layout-recipes.md#switch-corner-or-size-with-a-pose) |
 | [fit_image](fit_image/main.rml) | A replaceable image fitted (`contain`) in a fixed slot | [layout](../references/layout-recipes.md#fit-a-replaceable-image) |
 | [memory_map_image](memory_map_image/main.rml) | The same, from a global image set through the memory map (contract 1.9+) | [layout](../references/layout-recipes.md#fit-a-replaceable-image) |

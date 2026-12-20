@@ -132,6 +132,7 @@ A component placed several times needs a view model per placement. Operators sho
 Each time the engine is sent a list, it makes new items, even if one word changed. A new item's state machine starts from Entry, so an item that animates would play its In again on air.
 
 - Decide at Entry, not on a change: an item that finds itself current when it starts goes straight to an In Place pose, and only one that was waiting first plays the move ([`swipe_items`](../examples/swipe_items/main.rml)).
+- Or give the items no timelines at all, and let each work out its pose from one clock in the graphic and its `index` ([`staggered_list`](../examples/staggered_list/main.rml)): a rebuilt item is in place at once.
 - If the first item has its own In on the take, items need to know the graphic is already up. Key a clock in the graphic's In (0 on frame 0, 1 on frame 5), read it into a hidden number, and send a new item to In Place when that is 1.
 
 Check on the engine: edit the current item with `PATCH .../graphic/fields` and take snapshots straight away.

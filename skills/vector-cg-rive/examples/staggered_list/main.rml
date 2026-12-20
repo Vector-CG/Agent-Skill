@@ -1,0 +1,231 @@
+<Rive version="1" kind="fragment">
+    <!-- STAGGERED LIST: the rows of a list come on one after the other, however many there are. Each row is a slash reveal.
+         - ONE clock for the whole list, in the Main artboard: Clock In, keyed from 0 in frames and read into _in. The rows have
+           no timelines. Each works out its own move from the clock and its place in the list (index):
+           t = _in - _gap * index.
+         - So a list of any length staggers by itself, and an edit on air is safe: the engine rebuilds every row, and a new row
+           reads a clock that has already finished, so it is simply there. A row added on air appears at once too.
+         - _gap is the delay between rows, in frames: 8 is about 25% into the previous row's 36. Change it in Default.
+         - In a row, ONE thing moves: the node Runner. It carries the slash and Behind, a big unpainted shape ending one gap
+           behind the slash. The bar and the texts stand still, clipped to Behind.
+         - The Out has its own clock and no stagger: all the rows close together. It doesn't key Clock In, so an Out part-way
+           through the In closes each row from where it was, and rows that hadn't started stay away.
+         Sizes: row 900 x 80, slant 20, slash 16, gap 10. Rows as wide as their text: take the width and the share from slash_reveal.
+         The In timeline is 156 frames: enough for 16 rows (36 + 15 * 8). Make it longer for more rows or a bigger _gap.
+         Try: onAir=true at advance 4, 12, 20, 28, 44 and 70 (frames), then a copy with fewer or more rows. -->
+    <FontAsset file="../_fonts/Montserrat.ttf" name="Montserrat" id="1:90"/>
+    <ViewModel defaultInstanceId="3:2" name="Stat" id="3:1">
+        <ViewModelPropertyString name="label" id="3:10"/>
+        <ViewModelPropertyString name="value" id="3:11"/>
+        <ViewModelPropertySymbolListIndex symbolTypeValue="itemIndex" name="index" id="3:12"/>
+        <ViewModelInstance exports="true" name="Default" id="3:2">
+            <ViewModelInstanceString propertyValue="LABEL" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceString propertyValue="0" viewModelPropertyId="3:11"/>
+            <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:12"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Row 1" id="3:3">
+            <ViewModelInstanceString propertyValue="FIRST ROW" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceString propertyValue="28" viewModelPropertyId="3:11"/>
+            <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:12"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Row 2" id="3:4">
+            <ViewModelInstanceString propertyValue="SECOND ROW" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceString propertyValue="11" viewModelPropertyId="3:11"/>
+            <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:12"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Row 3" id="3:5">
+            <ViewModelInstanceString propertyValue="THIRD ROW" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceString propertyValue="6" viewModelPropertyId="3:11"/>
+            <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:12"/>
+        </ViewModelInstance>
+        <ViewModelInstance exports="true" name="Row 4" id="3:6">
+            <ViewModelInstanceString propertyValue="FOURTH ROW" viewModelPropertyId="3:10"/>
+            <ViewModelInstanceString propertyValue="52%" viewModelPropertyId="3:11"/>
+            <ViewModelInstanceSymbolListIndex viewModelPropertyId="3:12"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <ViewModel defaultInstanceId="1:2" name="Demo" id="1:1">
+        <ViewModelPropertyBoolean name="onAir" id="1:10"/>
+        <ViewModelPropertyNumber name="step" id="1:11"/>
+        <ViewModelPropertyList name="stats" id="1:12"/>
+        <ViewModelPropertyNumber name="_in" id="1:13"/>
+        <ViewModelPropertyNumber name="_out" id="1:14"/>
+        <ViewModelPropertyNumber name="_gap" id="1:15"/>
+        <ViewModelInstance exports="true" name="Default" id="1:2">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="1:10"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:11"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:13"/>
+            <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="1:14"/>
+            <ViewModelInstanceNumber propertyValue="8" viewModelPropertyId="1:15"/>
+            <ViewModelInstanceList viewModelPropertyId="1:12">
+                <ViewModelInstanceListItem viewModelId="3:1" viewModelInstanceId="3:3"/>
+                <ViewModelInstanceListItem viewModelId="3:1" viewModelInstanceId="3:4"/>
+                <ViewModelInstanceListItem viewModelId="3:1" viewModelInstanceId="3:5"/>
+                <ViewModelInstanceListItem viewModelId="3:1" viewModelInstanceId="3:6"/>
+            </ViewModelInstanceList>
+        </ViewModelInstance>
+    </ViewModel>
+    <!-- The input of both is the row's index. t = _in - _gap * index.
+         Run         = 864 * (1 - (1 - p^1.4)^2.2) * (1 - q^2): where the back of the slash is. 864 = 900 - slant 20 - slash 16.
+                       p = (t - 16) / 20: the slash grows for 10 frames and holds for 6 first. q = _out / 14. Both 0 to 1.
+                       1.4 = soft start, 2.2 = long settle.
+         Slash Width = 16 * (1 - (1 - t / 10)^4) * (1 - n^2), n = (_out - 14) / 8: the Out's last 8 frames. -->
+    <DataConverterFormula name="Run" id="5:1">
+        <FormulaTokenValue operationValue="864"/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/><FormulaTokenParenthesisOpen/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="multiply"/><FormulaTokenInput/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="16"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="divide"/><FormulaTokenValue operationValue="20"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="1.4"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2.2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="divide"/><FormulaTokenValue operationValue="14"/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <DataConverterFormula name="Slash Width" id="5:2">
+        <FormulaTokenValue operationValue="16"/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:13" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:15" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="multiply"/><FormulaTokenInput/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="divide"/><FormulaTokenValue operationValue="10"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="4"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+        <FormulaTokenOperation operationType="multiply"/>
+        <FormulaTokenParenthesisOpen/><FormulaTokenValue operationValue="1"/><FormulaTokenOperation operationType="subtract"/><FormulaTokenFunction functionType="pow"/><FormulaTokenFunction functionType="min"/><FormulaTokenValue operationValue="1"/><FormulaTokenArgumentSeparator/><FormulaTokenFunction functionType="max"/><FormulaTokenValue operationValue="0"/><FormulaTokenArgumentSeparator/><FormulaTokenParenthesisOpen/><FormulaTokenValue><DataBindContext sourcePathIds="1:1-1:14" propertyKey="777"/></FormulaTokenValue><FormulaTokenOperation operationType="subtract"/><FormulaTokenValue operationValue="14"/><FormulaTokenParenthesisClose/><FormulaTokenOperation operationType="divide"/><FormulaTokenValue operationValue="8"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/><FormulaTokenArgumentSeparator/><FormulaTokenValue operationValue="2"/><FormulaTokenParenthesisClose/><FormulaTokenParenthesisClose/>
+    </DataConverterFormula>
+    <!-- Top corners sit 20 further right than bottom corners. -->
+    <DataConverterFormula name="Slant" id="5:3">
+        <FormulaTokenInput/><FormulaTokenOperation operationType="add"/><FormulaTokenValue operationValue="20"/>
+    </DataConverterFormula>
+    <DataConverterGroup name="Slash Width Top" id="5:4"><DataConverterGroupItem converterId="5:2"/><DataConverterGroupItem converterId="5:3"/></DataConverterGroup>
+    <Artboard defaultStateMachineId="1:110" viewModelId="1:1" viewModelInstanceId="1:2" width="1920" height="1080" styleId="1:101" name="Main" id="1:100">
+        <LayoutComponentStyle name="Main Style" id="1:101"/>
+        <!-- Clocks: only their x is used, in frames. -->
+        <Node x="0" name="Clock In" id="2:20"><DataBindContext sourcePathIds="1:1-1:13" propertyKey="13" direction="true"/></Node>
+        <Node x="0" name="Clock Out" id="2:21"><DataBindContext sourcePathIds="1:1-1:14" propertyKey="13" direction="true"/></Node>
+        <LayoutComponent styleId="2:2" name="Rows" id="2:1">
+            <LayoutComponentStyle flexDirectionValue="column" layoutAlignmentType="topLeft" layoutWidthScaleType="hug" layoutHeightScaleType="hug"
+                                  gapVertical="16" gapVerticalUnitsValue="points" positionTypeValue="absolute" positionLeft="510" positionLeftUnitsValue="points"
+                                  positionTop="300" positionTopUnitsValue="points" name="Rows Style" id="2:2"/>
+            <ArtboardComponentList name="Stats" id="2:3"><DataBindContext sourcePathIds="1:1-1:12" propertyKey="800"/></ArtboardComponentList>
+        </LayoutComponent>
+        <StateMachine name="Main" id="1:110">
+            <StateMachineLayer name="Main">
+                <EntryState><StateTransition stateToId="1:111"/></EntryState>
+                <AnyState y="300"/><ExitState x="700" y="300"/>
+                <AnimationState animationId="1:120" speed="0" x="200" y="0" id="1:111">   <!-- Hidden -->
+                    <StateTransition stateToId="1:112">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState animationId="1:120" x="450" y="-100" id="1:112">   <!-- In -->
+                    <StateTransition stateToId="1:113">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState animationId="1:121" x="450" y="150" id="1:113">   <!-- Out -->
+                    <StateTransition stateToId="1:112">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="1:1-1:10" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="1:111" enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"/>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="156" name="In" id="1:120">
+            <KeyedObject objectId="2:20">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="156" frame="156" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="2:21">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <!-- Nothing at all on frame 0: the engine leaves a trace of a shape with no width. -->
+            <KeyedObject objectId="2:1">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="1" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="22" name="Out" id="1:121">
+            <KeyedObject objectId="2:21">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="22" frame="22" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+    <Artboard isComponent="true" defaultStateMachineId="4:50" viewModelId="3:1" x="2100" y="0" width="900" height="80" styleId="4:2" name="Stat Row" id="4:1">
+        <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Stat Row Style" id="4:2"/>
+        <Node x="0" y="0" name="Runner" id="4:10">
+            <DataBindContext sourcePathIds="3:1-3:12" propertyKey="13" converterId="5:1"/>
+            <Shape x="0" y="0" name="Slash" id="4:11">
+                <PointsPath isClosed="true">
+                    <StraightVertex x="20" y="0"/>
+                    <StraightVertex x="20" y="0"><DataBindContext sourcePathIds="3:1-3:12" propertyKey="24" converterId="5:4"/></StraightVertex>
+                    <StraightVertex x="0" y="80"><DataBindContext sourcePathIds="3:1-3:12" propertyKey="24" converterId="5:2"/></StraightVertex>
+                    <StraightVertex x="0" y="80"/>
+                </PointsPath>
+                <Fill><SolidColor colorValue="FFB0B0B0"/></Fill>
+            </Shape>
+            <Shape x="-10" y="0" name="Behind" id="4:12">   <!-- Not painted. -->
+                <PointsPath isClosed="true">
+                    <StraightVertex x="-980" y="0"/><StraightVertex x="20" y="0"/><StraightVertex x="0" y="80"/><StraightVertex x="-1000" y="80"/>
+                </PointsPath>
+            </Shape>
+        </Node>
+        <!-- Padding right = 20 + slash 16 + gap 10 + slant 20. -->
+        <LayoutComponent width="900" height="80" styleId="4:21" name="Texts" id="4:20">
+            <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" layoutWidthScaleType="fixed" layoutHeightScaleType="fixed"
+                                  paddingLeft="40" paddingRight="66" gapHorizontal="24" gapHorizontalUnitsValue="points" name="Texts Style" id="4:21"/>
+            <ClippingShape sourceId="4:12" name="Behind Clip"/>
+                <Text wrapValue="noWrap" overflowValue="fitFontSize" name="Label" id="4:30">
+                    <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug"/>
+                    <TextStylePaint fontSize="40" fontAssetId="1:90" id="4:31">
+                        <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                        <TextStyleAxis tag="2003265652" axisValue="700"/>
+                    </TextStylePaint>
+                    <TextValueRun styleId="4:31" text="LABEL"><DataBindContext sourcePathIds="3:1-3:10" propertyKey="268"/></TextValueRun>
+                </Text>
+                <Text wrapValue="noWrap" overflowValue="fitFontSize" name="Value" id="4:32">
+                    <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" hugUnbounded="true" maxWidth="300" maxWidthUnitsValue="points"/>
+                    <TextStylePaint fontSize="40" fontAssetId="1:90" id="4:33">
+                        <Fill><SolidColor colorValue="FFFFFFFF"/></Fill>
+                        <TextStyleAxis tag="2003265652" axisValue="700"/>
+                    </TextStylePaint>
+                    <TextValueRun styleId="4:33" text="0"><DataBindContext sourcePathIds="3:1-3:11" propertyKey="268"/></TextValueRun>
+                </Text>
+        </LayoutComponent>
+        <!-- The bar: a Shape, because a clip doesn't cut a layout box's own fill. Longer than the row; Behind ends it. -->
+        <Node x="0" y="0" name="Bar Group" id="4:13">
+            <ClippingShape sourceId="4:12" name="Behind Clip"/>
+            <Shape x="0" y="0" name="Bar" id="4:14">
+                <PointsPath isClosed="true">
+                    <StraightVertex x="20" y="0"/><StraightVertex x="1020" y="0"/><StraightVertex x="1000" y="80"/><StraightVertex x="0" y="80"/>
+                </PointsPath>
+                <Fill><SolidColor colorValue="FF5A5A5A"/></Fill>
+            </Shape>
+        </Node>
+        <!-- Nothing to animate here, but without a state machine the binds never apply. -->
+        <StateMachine name="Stat Row" id="4:50">
+            <StateMachineLayer name="Idle">
+                <EntryState><StateTransition stateToId="4:51"/></EntryState>
+                <AnyState y="200"/><ExitState x="400" y="200"/>
+                <AnimationState animationId="4:60" x="200" id="4:51"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <LinearAnimation duration="1" name="Idle" id="4:60"/>
+    </Artboard>
+    <ComponentAsset artboardId="4:1" name="Stat Row"/>
+</Rive>

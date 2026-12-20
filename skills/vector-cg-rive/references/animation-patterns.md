@@ -15,6 +15,7 @@ Related: matching a reference video and frame-by-frame review are in [design-mat
 - [Wipes and reveals with clips](#wipes-and-reveals-with-clips)
 - [An In and Out that follow the text's length](#an-in-and-out-that-follow-the-texts-length)
 - [Several copies of one part, staggered](#several-copies-of-one-part-staggered)
+- [A list that comes on one row after the other](#a-list-that-comes-on-one-row-after-the-other)
 - [Swipe from one list item to the next](#swipe-from-one-list-item-to-the-next)
 - [A full-screen graphic that stays up from load](#a-full-screen-graphic-that-stays-up-from-load)
 - [Designing the Out](#designing-the-out)
@@ -163,13 +164,29 @@ Check frames of the In and the Out with the shortest and the longest label, an O
 
 ## Several copies of one part, staggered
 
-Name tags on a multi-box, rows, cards: one component placed several times, each coming on a little after the one before.
+Name tags on a multi-box, cards: one component placed a fixed number of times, each coming on a little after the one before. For a list of any length, see [the next section](#a-list-that-comes-on-one-row-after-the-other).
 
 - **One number per copy.** Give each copy's view model instance a fixed hidden index (`_i` = 0, 1, 2…). All copies share one In timeline that keys a clock in frames, and the formulas use `t = clock - gap * _i`, clamped at 0. One timeline and one number set the whole rhythm. Make the timeline as long as the longest In plus the last copy's delay.
 - **Gap:** about 25% into the previous one's In is a good start (8 frames for an In of about 30); 4 frames looked almost simultaneous. Keep it the same for every copy even when their lengths differ: the rhythm stays even.
 - **Out:** all together.
 - **Let each copy decide when it's up.** Give it its own In/Out state machine, driven by a hidden `_show` number: its slot is used × the names are on × on air (× the step, if it waits for one). Switching names off, or a layout that adds a slot, then plays the right move for only the copies it affects. Write `_show` from a hidden layout box in the parent ([registers](data-recipes.md)).
 - **A slot that goes hides its copy at once:** bind the placement's opacity to the slot flag alone, not to `_show`, or the Out never shows.
+
+## A list that comes on one row after the other
+
+Stat rows, standings, a running order: as many rows as the list holds, each starting a little after the one above. Example: [`staggered_list`](../examples/staggered_list/main.rml).
+
+1. **One clock for the whole list,** in the graphic's own In: an empty `Node` whose `x` counts frames, read into a hidden `_in`. A second one, `_out`, in the Out. The rows have no timelines.
+2. **Each row works out its own time** from its list `index`: `t = _in - _gap * index`. Bind what moves (the runner's `x`, the slash's corners) from `index` through a formula that reads `_in`, `_out` and `_gap`, with the progress clamped from 0 to 1.
+3. **`_gap` is one hidden number** in `Default`: the delay in frames. About 25% of a row's In is a good start (8 for 36).
+4. **Make the In long enough for the longest list:** a row's In + `_gap` × (most rows - 1). Rows past that stop part-way. The example's 156 frames hold 16 rows.
+5. **Out:** no stagger, all the rows together, and it doesn't key `_in`, so an early Out closes each row from where it was.
+
+Why one clock and not an In per row: [the engine rebuilds every row when the list is edited](data-recipes.md#items-are-rebuilt-when-the-list-is-edited). Rows with their own state machines would play their In again on air. These read a clock that has already finished, so an edited row is simply there. A row added on air also appears at once.
+
+Rows as wide as their text need their own width and run time: take `_w` and `share` from [`slash_reveal`](../examples/slash_reveal/main.rml), with `_w` in the row's view model.
+
+Check on the engine: the longest list you allow, one row, an edit and an added row on air, and an Out part-way through the In. In the CLI, give each row of a longer test copy its own instance: the same instance used twice has only one `index`.
 
 ## Swipe from one list item to the next
 
