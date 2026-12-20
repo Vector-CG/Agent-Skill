@@ -17,6 +17,7 @@ Each recipe has a minimal project in [`examples/`](../examples/). It shows that 
 - [Slanted ends and outlines on a growing panel](#slanted-ends-and-outlines-on-a-growing-panel)
 - [Follow another element's edge](#follow-another-elements-edge)
 - [Switch corner or size with a pose](#switch-corner-or-size-with-a-pose)
+- [A part that can be switched off](#a-part-that-can-be-switched-off)
 - [Fit a replaceable image](#fit-a-replaceable-image)
 - [See-through windows](#see-through-windows)
 - [A picture that fills a data-driven box](#a-picture-that-fills-a-data-driven-box)
@@ -181,6 +182,17 @@ A 1-frame hold animation can key layout values, and a state machine layer picks 
 - Key the anchor style's `layoutAlignmentType` with `KeyFrameUint` (`interpolationType="hold"`), on the **style's** id. 3 = centerLeft, 5 = centerRight. Let the anchor span the title-safe width.
 - The same works for a style's `positionLeft`, a `LayoutComponent`'s `width`, and a `LayoutParticipant`'s `maxWidth` (give the participant an `id`). Verified switching on air in the engine.
 - Don't also bind a property you key: the two fight.
+
+## A part that can be switched off
+
+A dot, logo or badge with an on/off field (`showDot`, `showLogo`), on by default. When it goes, its space should go too.
+
+- Put the part in its own fixed-size `LayoutComponent`. In a 1-frame `hold` pose, key that box's **style** `displayValue` with `KeyFrameUint`: 0 = shown, 1 = none. A `none` box takes no width and no gap, so a panel that hugs its content closes up.
+- In the same pose, key the panel's `paddingLeft` if the text needs a different margin without the part.
+- A layer picks the pose from the field, from Any State, as in [Switch corner or size with a pose](#switch-corner-or-size-with-a-pose).
+- Hiding it with opacity alone leaves a hole. Use that only where the layout shouldn't move.
+
+Verified switching on air in the engine.
 
 ## Fit a replaceable image
 

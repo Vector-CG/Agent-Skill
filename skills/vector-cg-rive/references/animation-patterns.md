@@ -9,8 +9,11 @@ Related: matching a reference video and frame-by-frame review are in [design-mat
 - [Sub-elements with their own In/Out](#sub-elements-with-their-own-inout)
 - [A looping animation chosen by a boolean, starting after another lands](#a-looping-animation-chosen-by-a-boolean-starting-after-another-lands)
 - [A background that slides for ever](#a-background-that-slides-for-ever)
+- [A blinking dot](#a-blinking-dot)
 - [Wipes and reveals with clips](#wipes-and-reveals-with-clips)
+- [An In and Out that follow the text's length](#an-in-and-out-that-follow-the-texts-length)
 - [Designing the Out](#designing-the-out)
+- [Judging a move](#judging-a-move)
 
 ## Sub-elements with their own In/Out
 
@@ -80,6 +83,14 @@ Bars (or any repeating shapes) that drift across a full-screen graphic for as lo
 - **The same in every full-screen graphic** of a package: copy the bars, the layer and the timeline unchanged.
 - **Check** that the frame at the loop's end matches frame 0, and look at `GET /api/performance` with it on air: it draws on every frame.
 
+## A blinking dot
+
+A live dot, or anything that pulses for as long as the graphic is up. Give it its own layer, keying only the dot's opacity.
+
+- **Loop:** `loopValue="loop"`, on and off for equal times, with short fades. Sports Talk uses 80 frames (1.33 s): 34 on, 6 fading off, 34 off, 6 fading on. Start the loop on the "on" part, so the dot is solid while the In uncovers it.
+- **Layer:** Rest (the loop at `speed="0"`) → Blink when `onAir` is true. Blink → Rest when `onAir` is false **and** at exit time 100%. The dot then finishes its cycle during the Out; without the exit time it can pop back on as the graphic leaves.
+- **To make it optional,** remove its box, not only its opacity: [layout-recipes.md](layout-recipes.md#a-part-that-can-be-switched-off).
+
 ## Wipes and reveals with clips
 
 A `ClippingShape` clips to any shape, not only a rectangle, and the clip follows its source shape's **world transform**. So you can animate the source shape, which is left unpainted, instead of the content:
@@ -91,6 +102,24 @@ A `ClippingShape` clips to any shape, not only a rectangle, and the clip follows
 
 Clip sources are unpainted shapes that must stay **shown**. Keep them together (a "clip helpers" group) so they're easy to find in the editor.
 
+**A clip doesn't hide a layout box's own background.** A `ClippingShape` clips the shapes and text inside a `LayoutComponent`, but a `Fill` on the `LayoutComponent` itself still draws in full. For a bar that has to wipe on, draw the bar as a `Shape` and leave the layout box without a fill.
+
+## An In and Out that follow the text's length
+
+A keyed wipe has one fixed distance, so on a bar that grows with its text it stops short or runs on after the bar has ended. Key a **clock** instead, and work out the positions with formulas. Example: [`slash_reveal`](../examples/slash_reveal/main.rml), where a small slash grows, holds, then brings the bar in behind it.
+
+- **Clock:** an empty `Node` whose `x` the In keys from 0 upwards, read into a hidden number with `direction="true"` (`propertyKey="13"`). The Out has its own clock. The timelines key nothing else that moves.
+- **Width:** read the panel's `computedWidth` (810) into a hidden number the same way.
+- **Positions:** bind the corners of the shapes (`StraightVertex` `x`, key 24) to formulas of the clocks and the width. Moving the corners keeps the slant; `scaleX` would change it. Shapes without a `LayoutParticipant` stay out of the layout and start at the panel's left end.
+- **How the time follows the length.** The user compared all three on air. A constant speed made long labels slow, and a fixed time made short ones slow. What worked was in between: a base time plus a part that grows with the width, up to a limit. In the example that is 10 frames for "LIVE" and 20 for the longest label, set by `share = min(1, 0.35 + 0.00085 * width)`.
+- **Ease inside the formula,** because the keys don't know where the move ends. With `p` the progress from 0 to 1: `1 - (1 - p^1.4)^2.2` is a soft start and a longer settle, and `1 - q^2` takes the Out from 1 to 0, gently at first. Use `functionType="pow"`, and clamp `p` with `min` and `max` first.
+- **The ease must end where the eye sees the end.** If the moving edge is clamped to the bar's end before the progress reaches 1, the settle is cut off and it stops dead.
+- **Don't play this In backwards for the Out.** The timeline is as long as the longest label needs, so a short label would wait before it starts to leave. Write an Out timeline with its own clock.
+- **An Out in the middle of the In:** leave the In's clock unkeyed in the Out. It keeps the value it had reached, and the formula multiplies that by what the Out has left, so the bar closes from where it was. The In sets the Out's clock back to 0.
+- **Empty when cued:** key the wrapper's opacity 0 on frame 0 and 1 on frame 1, both `hold`. The engine leaves a trace (alpha 1 of 255) for a shape of no width, and the CLI render doesn't show it.
+
+Check frames of the In and the Out with the shortest and the longest label, an Out part-way through the In, and the cued frame on the engine.
+
 ## Designing the Out
 
 The usual Out is the In at `speed="-1"`. For a complex graphic, a reversed In is rarely what the designer did. Write the Out as its own timeline: start from the In's keys reversed and time-scaled (a 3× faster Out is common), then make **per-track overrides**:
@@ -101,3 +130,9 @@ The usual Out is the In at `speed="-1"`. For a complex graphic, a reversed In is
 - **Hide in the Out what showed only in the In:** a flag that slid through during the In shouldn't reappear on the way out. Hold it hidden.
 
 When reversing keys, mirror each ease. A cubic `(x1,y1,x2,y2)` played backwards becomes `(1-x2, 1-y2, 1-x1, 1-y1)`, and a `hold` stays a `hold`. For a 1-frame jump use a `hold` key: a linear key 1 frame apart works, but the CLI warns `interpolated-step`.
+
+## Judging a move
+
+- **Recolour the moving part.** When it is the same colour as what it uncovers, nobody can follow it. Publish a throwaway copy of the project with that one part in a loud colour, play it, then go back to the real one. Don't change the project.
+- **Play it with a short and a long text,** one after the other: a time that suits one often doesn't suit the other.
+- **Give a pause as frames.** An eased stop already looks like a short hold, so a 6-frame beat after it reads as longer.

@@ -23,7 +23,7 @@ Rules learned the hard way: each one builds clean in the CLI but breaks the cont
 ## Animation and state machines
 
 - **Frame 0 of `In` shows nothing.** Use scale 0 or a zero-size clip mask, not opacity on things Steps also animate. `In` animates only the wrapper (masks, panels, bars), `Steps` only what's inside `Content`. No two layers key the same property.
-- **Out = `In` at `speed="-1"`**, and `Out → Hidden` on exit time 100% (`enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"`; the misspelling is the format's own).
+- **Out = `In` at `speed="-1"`**, and `Out → Hidden` on exit time 100% (`enableExitTime="true" exitTimeIsPercetange="true" exitTime="100"`; the misspelling is the format's own). The exception is an In whose length follows the text: it needs [its own Out](animation-patterns.md#an-in-and-out-that-follow-the-texts-length).
 - **Units:** `LinearAnimation.duration` and keyframe `frame` are frames at 60 fps, transition `duration` is ms, rotation is radians, colours are `AARRGGBB` with no `#`.
 - A `cubic` keyframe needs a `CubicEaseInterpolator` child, or it doesn't ease. Use `hold` keys for poses and cuts.
 - **Live values that change a look** (a round indicator, a possession arrow) are a state machine layer with one state per value, reached from Any State on conditions over the global's path. Each state is a 1-frame pose of `KeyFrameColor` / `KeyFrameDouble` `hold` keys. Numbers shown as text go through `DataConverterToString` (`round="true" decimals="0"`), named by `converterId` on the bind.

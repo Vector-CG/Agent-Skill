@@ -6,7 +6,7 @@ One small Rive CLI project per technique, each showing that technique on plain g
 rive examples/hug_panel --data=label="A MUCH LONGER LABEL THAT HITS THE CAP" --screenshot=build/long.png
 ```
 
-Every example builds clean and has been rendered in the CLI and loaded in the engine (contract 1.10), except `squeeze_text` and `sliding_bars`, whose techniques were played in the engine as part of full graphics. Each has the contract names (`Main`, `Default`, `onAir`, `step`) so it loads in the engine, but none has an In or Out: it shows at once. So `graphic_test.py` FAILs their transport checks (something shows when cued and after the Out), and the examples without a text cap fail its overrun checks on very long text. That's expected: they aren't finished graphics.
+Every example builds clean and has been rendered in the CLI and loaded in the engine (contract 1.10), except `squeeze_text` and `sliding_bars`, whose techniques were played in the engine as part of full graphics. Each has the contract names (`Main`, `Default`, `onAir`, `step`) so it loads in the engine, but only `slash_reveal` has an In and Out: the others show at once. So `graphic_test.py` FAILs the others' transport checks (something shows when cued and after the Out), and the examples without a text cap fail its overrun checks on very long text. That's expected: they aren't finished graphics.
 
 | Example | Technique | Recipe |
 |---|---|---|
@@ -20,6 +20,7 @@ Every example builds clean and has been rendered in the CLI and loaded in the en
 | [head_to_head](head_to_head/main.rml) | Two angled frames from one mirrored component, with the photo and name at the same angle, and between them a list of stats, any number, each with a highlight (one value or the whole line) and an optional drop line that moves the stats below it down | [design](../references/design-matching.md#full-frame-designs-with-3d-elements) |
 | [faux_3d_text](faux_3d_text/main.rml) | Raised, metallic text on one field: gradient face, depth copies, soft shadow, scaled as one when the text is long | [design](../references/design-matching.md#full-frame-designs-with-3d-elements) |
 | [sliding_bars](sliding_bars/main.rml) | Background bars that slide for ever, each at its own speed, in a loop with no seam | [animation](../references/animation-patterns.md#a-background-that-slides-for-ever) |
+| [slash_reveal](slash_reveal/main.rml) | An In and Out that follow the text's length: a slash leads a growing bar on and off, eased in formulas | [animation](../references/animation-patterns.md#an-in-and-out-that-follow-the-texts-length) |
 | [switch_corner](switch_corner/main.rml) | A pose keys `layoutAlignmentType` to move a growing panel to the other side | [layout](../references/layout-recipes.md#switch-corner-or-size-with-a-pose) |
 | [fit_image](fit_image/main.rml) | A replaceable image fitted (`contain`) in a fixed slot | [layout](../references/layout-recipes.md#fit-a-replaceable-image) |
 | [memory_map_image](memory_map_image/main.rml) | The same, from a global image set through the memory map (contract 1.9+) | [layout](../references/layout-recipes.md#fit-a-replaceable-image) |
