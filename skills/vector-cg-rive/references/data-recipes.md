@@ -14,6 +14,7 @@ Each recipe has a minimal project in [`examples/`](../examples/), on plain grey 
 - [Choose a layout from an enum](#choose-a-layout-from-an-enum)
 - [Flat fields into a reused component](#flat-fields-into-a-reused-component)
 - [Lists](#lists)
+  - [Items sent to the engine start blank](#items-sent-to-the-engine-start-blank)
   - [Equal slots from a list](#equal-slots-from-a-list)
   - [One item per step, and stepCount from the list](#one-item-per-step-and-stepcount-from-the-list)
   - [Count the flagged items](#count-the-flagged-items)
@@ -138,6 +139,19 @@ A component placed several times needs a view model per placement. Operators sho
 - **`index`:** `ViewModelPropertySymbolListIndex symbolTypeValue="itemIndex"`. Each instance needs a `ViewModelInstanceSymbolListIndex`. For per-item looks, compare it in a condition (`BindablePropertyInteger`, key 686, with `opValue`).
 - **An item can't read its own position** (its artboard's `computedLocalY`/`WorldY` read 0), and two component lists on one list don't work.
 - **CLI:** `--data=items[1]/label=X` edits an item, but nothing on the command line changes a list's length. Render other lengths from a copy whose `Default` list has more or fewer items. The engine takes a whole list in LOAD or UPDATE (`"items": [{…}, {…}]`), and anything computed from it follows within a frame or two.
+
+### Items sent to the engine start blank
+
+The engine doesn't use the item view model's `Default` instance for the items it is sent (tested December 2026; a later engine may). The defaults show only in the list the graphic loads with, so the CLI never shows this.
+
+| Sent | Field on the main view model | Field in a list item |
+|---|---|---|
+| Image left out, `null` or `""` | The default image | No image |
+| Number left out | Its default | 0 |
+
+- **Design for a missing image:** the item should still look right with no picture. Don't fall back to a sample logo or face, or a forgotten image puts the wrong one on air.
+- **Make 0 a good value for a number:** an offset or a shift is fine at 0. For a scale or a size, treat 0 as the default in the formula: `v + 100 * (1 - min(1, max(0, v)))` gives 100 for 0 and `v` from 1 up. The operator then can't send a real 0.
+- **Check on the engine:** send a list with an item that leaves its optional fields out, and look at a snapshot.
 
 ### Items are rebuilt when the list is edited
 
