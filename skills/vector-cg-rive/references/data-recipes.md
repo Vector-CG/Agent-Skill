@@ -9,6 +9,7 @@ Each recipe has a minimal project in [`examples/`](../examples/), on plain grey 
 - [Converters: what they really do](#converters-what-they-really-do)
 - [Formulas](#formulas)
 - [Registers: a number from anything](#registers-a-number-from-anything)
+- [Size from an image's shape](#size-from-an-images-shape)
 - [A look that follows data: bound opacity](#a-look-that-follows-data-bound-opacity)
 - [Choose a layout from an enum](#choose-a-layout-from-an-enum)
 - [Flat fields into a reused component](#flat-fields-into-a-reused-component)
@@ -87,6 +88,17 @@ A formula token reads only numbers, and some values exist only after layout (a b
 - **It can't hold a negative number:** the width clamps at 0. Offset it (`+ 1000`) and subtract again where it's read. Fractions survive.
 - Registers can chain: a formula reads one register and feeds the next. The values settle within a frame or two.
 - Also use one to read a layout back: reverse-bind a real box's `computedWidth`/`computedHeight` and a formula can use the measured size.
+
+## Size from an image's shape
+
+For an image field whose picture can be any shape (a sponsor's logo), size the box from the picture's proportions. A layout can't do it alone: an `Image` that hugs takes the picture's **pixel** size (a 1200 px wide PNG makes a 1200 px wide box), not a size scaled to fit.
+
+- **Measure it with a hidden copy.** A 0-opacity, absolute `LayoutComponent` that hugs both ways, holding a second `Image` bound to the same field, with `fit="none"` and a `LayoutParticipant` that hugs both ways with `hugUnbounded="true"`. Reverse-bind its `computedWidth` (810) and `computedHeight` (811) into hidden numbers (`_imgW`, `_imgH`), as with a [register](#registers-a-number-from-anything).
+- **Make the layout measure again every frame.** On the engine, a new picture alone didn't re-run the layout: the first image sent after a load kept the old size, while later ones resized. Give the graphic a state machine layer of its own that loops a 2-frame animation keying the measure box's `paddingLeft` between 0 and 0.01 (hold keys). That keeps it measuring; we saw no cost at 60 fps.
+- **Size the visible box with formulas** that read `_imgW` and `_imgH`, bound to its `width` (7) and `height` (8), with the shown `Image` at `fit="contain"` filling it. Equal area (height = sqrt(area / aspect)) keeps logos of different shapes balanced; give tall ones a little more (an exponent above 0.5) or a stacked logo reads small. Let the panel hug the box, so it follows.
+- **The picture must be trimmed.** The graphic can't see transparent margins, so a logo in a big empty canvas comes out small. Ask for logos trimmed to the artwork, and say so in the package's style sheet.
+- **Nudging without moving the layout:** bind the box's `positionTop` (518, `positionTypeValue="relative"`) through a formula from an offset field. The panel and the centring don't change.
+- The CLI can't send a new picture to an image field, so check a change of picture on the engine: send each shape (wide, square, tall) live, first right after a load. The Sports Talk sponsor bug (`sponsor_bug` in the test-graphics repo) does all of this.
 
 ## A look that follows data: bound opacity
 
