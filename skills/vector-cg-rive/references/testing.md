@@ -44,3 +44,18 @@ The detail behind workflow steps 2–7 in SKILL.md: commands, what each check do
    - **Luau:** given a project folder that uses scripts, it notes that the scripts won't run on an engine without scripting support (the graphic may draw nothing). Newer engines also name them in `warnings`, which the script reports as a FAIL.
    Also test by hand what the script doesn't: memory map keys while on air (`PATCH /api/memory-map {"Show/tag":"REPLAY"}`), triggers (`POST /api/graphic/fire {"field":"flash"}`), every enum option, empty and very long strings. The MCP's `load_graphic` / `describe_graphic` take the file as base64 inside the tool call, so a `.riv` of more than a few hundred KB (one with an embedded font, say) is too big to send that way: use `engine_check.py` or the REST API (`POST /api/graphic/load` with `data`) for it. With the engine's MCP server (`http://127.0.0.1:8080/mcp`) the same is `describe_graphic`, `load_graphic`, `continue_graphic`, `set_fields`, `fire_trigger`, `snapshot` (use `count`/`intervalMs` to see an In).
 7. **Hand-off.** Run the checklist in `RIVE_GRAPHICS_GUIDE.md` §8. Give the user the contact sheet, the verdict and any failures or warnings.
+
+## Show a change on the engine
+
+[scripts/engine_put.py](../scripts/engine_put.py) puts a graphic on a test engine while you're still working on it. It isn't a test: `engine_check.py` is.
+
+```
+python <skill-dir>/scripts/engine_put.py <dir> --api http://<engine>/api --layer 1 --take
+python <skill-dir>/scripts/engine_put.py <dir> --take --fields '{"logo":"@logo.png"}' --snapshot out.png --over photo.png
+```
+
+- **It builds the project, loads it and, with `--take`, plays its In.** Without `--take` it stays cued and hidden. It replaces whatever is on that layer, and stops if the engine is locked.
+- **Frame rate:** after a take it reports frames per second and CPU and GPU time, with every layer that's up. TOO SLOW means the graphic can't go to air on that machine, however good it looks in a snapshot. Tell the user straight away.
+- **See-through panels:** the engine sends the graphic with its transparency, and the video goes in behind it later. `--over` lays the output over a picture. Look at a dark and a bright one: text that reads well on one can vanish on the other. The graphic can't blur the video behind it.
+- **Pictures:** a field value that starts with `@` and ends in `.png`, `.jpg`, `.jpeg` or `.webp` is sent as that file's bytes, also inside list items. In PowerShell, where quotes in JSON get lost, put the values in a file and use `--fields @values.json`.
+- **The engine's MCP or a script?** The MCP is better for running a loaded graphic: CONTINUE, steps, fields, snapshots, logs, clearing layers. Loading a file from this computer needs the script, because a `.riv` is too big for a tool call and the engine can't see the file.

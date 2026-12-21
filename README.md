@@ -99,6 +99,7 @@ skills/vector-cg-rive/
   scripts/
     graphic_test.py              runs the test plan and makes a contact sheet (CLI or engine)
     design_compare.py            measures a design image and compares a render with it, in pixels
+    engine_put.py                builds a graphic and puts it on a test engine, to look at it
     engine_check.py              steps a .riv through a test engine and saves snapshots
   templates/
     lower_third/                 starting project: Main artboard, Hidden/In/Out, Steps, Default instance
